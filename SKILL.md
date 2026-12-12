@@ -89,6 +89,21 @@ atmosphere** and the **naive fluffy-crayon / cotton-marker / soft-glow doodles**
    - **Every photo in a batch MUST have distinct, scene-matched handwritten text** (never repeat the
      same phrase twice in one batch).
 
+6. **BATCH-PARALLEL EXECUTION FOR MULTI-PHOTO INPUTS (多图禁止逐张串行，必须分阶段整批并发):**
+   - When the user uploads `N > 1` photos (or requests `N > 1` outputs), **NEVER** process them one
+     by one sequentially (finish #1 before starting #2) when your environment supports parallel tool
+     calls, and **NEVER** pack multiple photos into a single collage/grid generation call (which
+     ruins resolution, bleeds faces, and breaks `restore_original.py`).
+   - Instead, execute **all `N` photos in synchronized parallel waves**:
+     - **Wave 0:** inspect all `N` input photos in parallel and finalize the full batch plan.
+     - **Wave 1 (only if Track B photos exist):** launch ALL Track B Step B1 clean-photoshoot calls
+       **in parallel in one turn**, then inspect all `/tmp/wdc_base_*.png` in parallel.
+     - **Wave 2 (all `N` photos together):** launch ALL Track A doodle edits + ALL Track B Step B2
+       doodle edits **in parallel in one turn** (all `N` image-editing calls simultaneously).
+     - **Wave 3 (batch restore & parallel QA):** run `scripts/restore_original.py` across all `N`
+       images in a single batched command, open all `N` `check.jpg` files **in parallel**, and
+       deliver all `N` final `OUT.png` files together.
+
 ---
 
 ## Step 1: Two-Track Triage Gate (先判断走轨道 A 还是轨道 B)
@@ -182,6 +197,12 @@ and identity, **choose the template that looks best and maximizes genuine variet
 ---
 
 ## Execution Workflow
+
+> **Multi-photo concurrency rule:** For `N > 1` photos, execute each phase below across **ALL `N`
+> photos in parallel waves** (Wave 0 inspect all → Wave 1 all Track B Step B1 in parallel → Wave 2
+> all `N` Track A + Track B Step B2 doodle edits in parallel → Wave 3 batch `restore_original.py` +
+> parallel `check.jpg` QA → deliver all `N` final `OUT.png` files together). Never serialize photo
+> by photo, and never merge multiple photos into one collage call.
 
 ### Phase 0: Inspect & Plan ALL Input Photos First (before any image-model call)
 

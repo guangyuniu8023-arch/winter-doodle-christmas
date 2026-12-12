@@ -19,7 +19,15 @@ This skill uses a **photo-first two-track workflow** anchored on the 7 reference
 
 ---
 
-## Step-by-step execution
+## Step-by-step execution (supports single photo & batch-parallel multi-photo)
+
+> **Multi-photo batch-parallel rule (`N > 1`):** Do **NOT** run photos one-by-one sequentially, and
+> do **NOT** pack multiple photos into a single grid/collage generation call. Run each stage below
+> **in parallel across the entire batch**:
+> - **Wave 0:** inspect all `N` photos in parallel and finalize the full Track A / Track B + template + text table.
+> - **Wave 1 (Track B only):** fire ALL Track B Step B1 clean-photoshoot calls in parallel in one turn → inspect all `/tmp/wdc_base_*.png` in parallel.
+> - **Wave 2 (all `N` photos):** fire ALL Track A doodle edits + ALL Track B Step B2 doodle edits in parallel in one turn.
+> - **Wave 3:** batch-run `restore_original.py` for all `N` outputs in one shell call → inspect all `check.jpg` files in parallel → deliver all `N` final `OUT.png` files together.
 
 1. **Inspect & triage ALL input photos first (before calling any image tool):**
    - Classify each photo as **Track A** or **Track B** (see Step 1 Triage Gate in `SKILL.md`).
@@ -29,7 +37,7 @@ This skill uses a **photo-first two-track workflow** anchored on the 7 reference
      - For multi-photo batches, aim for distinct templates & distinct texts **without ever forcing
        an ill-fitting template** ("效果好优先于凑不重样"). Every photo gets fresh, scene-matched
        handwritten text.
-2. **If Track B → Run Step B1 first (clean photoshoot base):**
+2. **If Track B → Run Step B1 first (clean photoshoot base; parallel across all Track B photos in a batch):**
    - Pass **Image 1 = user's original photo** (identity reference) and **Image 2 = chosen
      `assets/style-refs/ref_*.jpg`** (35mm film tone, snow atmosphere, and framing guide ONLY — NO
      doodles/text yet!).
@@ -39,7 +47,7 @@ This skill uses a **photo-first two-track workflow** anchored on the 7 reference
      natural 35mm film texture (not plastic AI CGI), zero stray doodles/text, and generous breathing
      room for the chosen template. If face identity drifted or framing is awkward, regenerate Step
      B1 **once** before moving to Step B2.
-3. **Paint doodles ONCE (Track A, or Track B Step B2):**
+3. **Paint doodles ONCE per photo (Track A, or Track B Step B2; fire ALL `N` calls in parallel for multi-photo batches):**
    - Pass:
      - **Image 1:** `PHOTO` (Track A) **OR** `/tmp/wdc_base_<name>.png` (Track B Step B2),
      - **Image 2:** the single matching reference image from `assets/style-refs/` (doodle brush
