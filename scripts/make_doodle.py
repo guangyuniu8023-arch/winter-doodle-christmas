@@ -336,21 +336,20 @@ def look_rings(c: Ctx, primary=True):
     rings = []
     cx = (S[0] + S[2]) / 2
     for i, y in enumerate(np.linspace(ya, yb, n)):
-        rcx = float(cx + rng.normal(0, 0.045) * sw)
-        rx = min(sw / 2 * rng.uniform(1.05, 1.52), rcx - 0.03, 0.97 - rcx)
-        sign = 1 if i % 2 == 0 else -1
-        # loosely hand-swept open loop: alternating noticeable tilt, uneven bulge, wavy front arc
-        rings.append({"y": float(y + rng.normal(0, 0.014)), "cx": rcx,
-                      "rx": float(rx), "ry": float(rx * c.W / c.H * rng.uniform(0.08, 0.16)),
-                      "a0": float(rng.uniform(-0.4, 1.2) + (0 if i % 2 == 0 else math.pi)),
-                      "sweep": float(rng.uniform(1.28, 1.88) * math.pi),
-                      "tilt": float(sign * rng.uniform(0.06, 0.16)),
-                      "grow": float(rng.uniform(0.04, 0.16)),
-                      "egg": float(rng.uniform(0.07, 0.18)), "egg_phase": float(rng.uniform(0, 6.28)),
-                      "wave": float(rng.uniform(0.12, 0.32)), "wave_phase": float(rng.uniform(0, 6.28)),
-                      "drift": float(rng.uniform(0.25, 0.75) * sign), "color": RING_COLORS[i % len(RING_COLORS)]})
-    els = [{"type": "rings", "rings": rings, "brush": "fluffy", "width": 0.85, "opacity": 0.84,
-            "wobble": 1.6, "wrap": True, "subject_box": S}]
+        rcx = float(cx + rng.normal(0, 0.032) * sw)
+        rx = min(sw / 2 * rng.uniform(1.16, 1.44), rcx - 0.03, 0.97 - rcx)
+        # confident smooth hand-drawn orbit: both left & right U-turns intact, gap hidden behind body,
+        # gentle slight tilt and subtle asymmetry (like ref 3 — never wiggly spaghetti or CAD circles)
+        rings.append({"y": float(y + rng.normal(0, 0.009)), "cx": rcx,
+                      "rx": float(rx), "ry": float(rx * c.W / c.H * rng.uniform(0.09, 0.13)),
+                      "a0": float(-math.pi / 2 + rng.uniform(-0.45, 0.45)),
+                      "sweep": float(rng.uniform(1.88, 2.08) * math.pi),
+                      "tilt": float(rng.uniform(-0.075, 0.025)),
+                      "grow": float(rng.uniform(-0.04, 0.06)),
+                      "egg": float(rng.uniform(0.03, 0.08)), "egg_phase": float(rng.uniform(0, 6.28)),
+                      "drift": float(rng.uniform(-0.18, 0.22)), "color": RING_COLORS[i % len(RING_COLORS)]})
+    els = [{"type": "rings", "rings": rings, "brush": "fluffy", "width": 0.95, "opacity": 0.92,
+            "wobble": 0.45, "wrap": True, "subject_box": S}]
     for r in rings:
         c.occupy([r["cx"] - r["rx"], r["y"] - r["ry"], r["cx"] + r["rx"], r["y"] + r["ry"]], grow=0)
     for k, i in enumerate(sorted(rng.choice(n, size=min(3, n), replace=False))):
@@ -587,21 +586,19 @@ def look_human_tree(c: Ctx, primary=True):
     cx = (S[0] + S[2]) / 2
     for i, y in enumerate(np.linspace(ya, yb, n)):
         t_pos = i / max(1, n - 1)
-        taper = 0.82 + 0.74 * t_pos  # narrower near shoulders, wider near feet like a Christmas tree
-        rcx = float(cx + rng.normal(0, 0.038) * sw)
-        rx = min(sw / 2 * taper * rng.uniform(0.92, 1.12), rcx - 0.03, 0.97 - rcx)
-        sign = 1 if i % 2 == 0 else -1
-        rings.append({"y": float(y + rng.normal(0, 0.014)), "cx": rcx,
-                      "rx": float(rx), "ry": float(rx * c.W / c.H * rng.uniform(0.08, 0.16)),
-                      "a0": float(rng.uniform(-0.3, 1.1) + (0 if i % 2 == 0 else math.pi)),
-                      "sweep": float(rng.uniform(1.32, 1.90) * math.pi),
-                      "tilt": float(sign * rng.uniform(0.06, 0.15)),
-                      "grow": float(rng.uniform(0.05, 0.16)),
-                      "egg": float(rng.uniform(0.07, 0.17)), "egg_phase": float(rng.uniform(0, 6.28)),
-                      "wave": float(rng.uniform(0.12, 0.30)), "wave_phase": float(rng.uniform(0, 6.28)),
-                      "drift": float(rng.uniform(0.25, 0.7) * sign), "color": tree_cols[i % len(tree_cols)]})
-    els = [{"type": "rings", "rings": rings, "brush": "fluffy", "width": 0.88, "opacity": 0.85,
-            "wobble": 1.6, "wrap": True, "subject_box": S}]
+        taper = 0.86 + 0.68 * t_pos  # narrower near shoulders, wider near feet like a Christmas tree
+        rcx = float(cx + rng.normal(0, 0.028) * sw)
+        rx = min(sw / 2 * taper * rng.uniform(0.94, 1.08), rcx - 0.03, 0.97 - rcx)
+        rings.append({"y": float(y + rng.normal(0, 0.008)), "cx": rcx,
+                      "rx": float(rx), "ry": float(rx * c.W / c.H * rng.uniform(0.09, 0.13)),
+                      "a0": float(-math.pi / 2 + rng.uniform(-0.45, 0.45)),
+                      "sweep": float(rng.uniform(1.88, 2.08) * math.pi),
+                      "tilt": float(rng.uniform(-0.07, 0.02)),
+                      "grow": float(rng.uniform(-0.03, 0.06)),
+                      "egg": float(rng.uniform(0.03, 0.08)), "egg_phase": float(rng.uniform(0, 6.28)),
+                      "drift": float(rng.uniform(-0.15, 0.2)), "color": tree_cols[i % len(tree_cols)]})
+    els = [{"type": "rings", "rings": rings, "brush": "fluffy", "width": 0.95, "opacity": 0.92,
+            "wobble": 0.45, "wrap": True, "subject_box": S}]
     for r in rings:
         c.occupy([r["cx"] - r["rx"], r["y"] - r["ry"], r["cx"] + r["rx"], r["y"] + r["ry"]], grow=0)
     # glowing yellow topper star floating right above the subject(s)
