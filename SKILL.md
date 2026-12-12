@@ -70,7 +70,7 @@ of the photo completely untouched**. Follow these rules strictly:
    bowls, airy spacing, gentle organic finger-drawn tremor, thin crayon/fluffy texture) — never chunky
    cartoon fonts or rigid printed type. Let the **image model** write English text directly while looking
    at the reference image (it reproduces the reference hand far more faithfully); use `make_doodle.py`
-   only for Chinese text or touch-ups (now defaulted to tall slender `SueEllenFrancisco` with subtle hand
+   only for Chinese text or touch-ups (now defaulted to open airy `AnnieUseYourTelescope` with subtle hand
    tremor).
    - For **`rings` / `human_tree`**: loops MUST be **casually hand-swept, unevenly tilted, asymmetrical
      open loops** with thin airy semi-transparent fluffy strokes — NEVER neat parallel geometric ovals.
@@ -141,7 +141,8 @@ of the photo completely untouched**. Follow these rules strictly:
    final result | red = kept model pixels) and verify:
    - **original intact:** faces, expressions, clothes, and background match the original photo;
    - **restraint:** matches the matching reference image in density — not overcrowded, no stacked looks;
-   - **clean text & shapes:** no garbled letters, no weird extra limbs/artifacts, no doodle blocking a face;
+   - **clean text & shapes:** check EVERY SINGLE LETTER for missing/garbled characters (regenerate if any letter is missing or misspelled), confirm no weird extra limbs/artifacts, and verify no doodle blocks a face;
+   - **hand-drawn feel:** for `rings` / `human_tree`, confirm loops are loosely tilted, uneven, and open-ended (not stiff parallel geometric ellipses);
    - **no serious warnings** from `restore_original.py` (weak alignment, aspect-ratio change, or >35% kept
      pixels → regenerate once with a stricter prompt, or fall back to pure-script mode).
    - Optional text touch-up: if Chinese text or exact lettering is needed, run `make_doodle.py OUT.png -o FINAL.png --spec text_only.json` to stamp just the handwritten text in matching crayon/chalk brush.

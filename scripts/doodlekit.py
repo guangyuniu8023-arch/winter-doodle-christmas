@@ -28,16 +28,16 @@ SKILL_DIR = os.path.dirname(HERE)
 FONT_DIR = os.path.join(SKILL_DIR, "fonts")
 
 FONTS = {
-    "kid": "SueEllenFrancisco-Regular.ttf", # tall slender diary hand matching ref 3 / ref 6 (default)
-    "kid2": "AnnieUseYourTelescope-Regular.ttf",  # slender casual print
-    "coming": "ComingSoon-Regular.ttf",     # wider childlike print (ref 7 poem)
-    "school": "Schoolbell-Regular.ttf",     # rounder kid print
-    "round": "Gaegu-Regular.ttf",           # softer round hand
-    "indie": "IndieFlower-Regular.ttf",     # loose print
-    "caps": "WaitingfortheSunrise.ttf",     # thin marker caps (ref 2 heart)
-    "script": "LaBelleAurore.ttf",          # thin pen script (ref 8)
-    "cn": "LongCang-Regular.ttf",           # Chinese casual hand (refs 4/5)
-    "cn_round": "ZCOOLKuaiLe-Regular.ttf",  # Chinese playful round
+    "kid": "AnnieUseYourTelescope-Regular.ttf",  # airy tall thin diary hand closest to ref 3 / ref 6 (default)
+    "tall": "SueEllenFrancisco-Regular.ttf",     # narrower tall hand
+    "coming": "ComingSoon-Regular.ttf",          # wider childlike print (ref 7 poem)
+    "school": "Schoolbell-Regular.ttf",          # rounder kid print
+    "round": "Gaegu-Regular.ttf",                # softer round hand
+    "indie": "IndieFlower-Regular.ttf",          # loose print
+    "caps": "WaitingfortheSunrise.ttf",          # thin marker caps (ref 2 heart)
+    "script": "LaBelleAurore.ttf",               # thin pen script (ref 8)
+    "cn": "LongCang-Regular.ttf",                # Chinese casual hand (refs 4/5)
+    "cn_round": "ZCOOLKuaiLe-Regular.ttf",       # Chinese playful round
 }
 
 # default stroke width per brush, as a fraction of min(W, H)
@@ -834,9 +834,9 @@ class Painter:
                             d = c_ - a_
                             segs.append(np.array([a_ - d * rng.uniform(0.02, 0.12), c_ + d * rng.uniform(0.02, 0.12)]))
                     for sgm in segs:
-                        amp = min(max(0.5, size_px * 0.010), 2.0 + tt * 0.35) * wob * (1.6 if b == "sketch" else 1.0)
+                        amp = min(max(0.5, size_px * 0.014), 3.2 + tt * 0.5) * wob * (1.6 if b == "sketch" else 1.0)
                         L = np.sqrt((np.diff(sgm, axis=0) ** 2).sum(1)).sum()
-                        q2 = wobble(sgm, amp, rng, corr_px=max(10.0, min(60.0, L / 3)))
+                        q2 = wobble(sgm, amp, rng, corr_px=max(10.0, min(32.0, L / 5)))
                         self._stroke(core_ss, (q2 - (x0, y0)) * ss, tt * ss, taper=(b in ("crayon", "fluffy")
                                                                                      and not closed))
             for f in p.fills:
