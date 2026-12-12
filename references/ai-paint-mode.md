@@ -64,4 +64,42 @@ Keep the exact aspect ratio and framing of the first image.
 | `poem` | `assets/style-refs/ref_7_poem.jpg` | stacked pink fluffy hand-lettered words in the open sky surrounded by a few tiny pink asterisks and dots, a delicate wavy white five-line music staff flowing gently away from the subject(s) with one green note and one blue treble clef, and two small blue crayon Christmas trees in the bottom corners |
 | `starry` | `assets/style-refs/ref_8_starry.jpg` | 6–8 soft glowing pale-yellow five-pointed stars scattered in the upper empty space, plus delicate thin white pen curls and a few tiny white pin-prick stars near the subject(s) |
 
-Only append an extra Christmas motif (e.g. `a fluffy red Santa hat sitting naturally on the person's head without covering the eyes`, `one small red-and-white candy cane`, `one little gift box`) when the user explicitly asks for it.
+Only append an extra Christmas motif when it fits the photo or the user requests a Christmas vibe —
+and keep the total composition just as sparse as the 8 references (**1 hero idea + at most 1–2 small
+accents, never piling multiple motifs together**).
+
+## Extended Christmas element library (strictly same doodle brush!)
+
+Every Christmas motif below MUST be drawn in the **exact same naive, slightly wobbly fluffy-crayon /
+cotton-marker / soft-glow aesthetic** as `assets/style-refs/` — **never** glossy 3D, photorealistic
+props, polished vector clip art, or harsh neon colours. Keep colours slightly soft/chalky (strawberry
+red, grass/pine green, butter yellow, sky blue, warm cream-white, soft pink).
+
+### A. Christmas hero ideas (can replace the main motif of a look for a stronger Christmas feel)
+
+| motif | best for | style-locked prompt phrase |
+|---|---|---|
+| **Christmas fairy lights** (彩灯串) | close-up portraits, warm indoor/night shots, or wrapping around upright subjects | `a delicate hand-drawn crayon string of Christmas fairy lights draped gently across the top edge (or loosely spiralling around the subject like the rings), with small soft-glowing warm yellow, red, green, and pink fuzzy light bulbs` |
+| **Hand-drawn wreath frame** (手绘圣诞花环框) | full-body or medium shots with margin (Christmas cousin of `mitten`/`house`) | `a naive, slightly wobbly pine-green crayon wreath outline framing the subject(s), dotted with a few tiny red fluffy berries and a simple red crayon bow at the top` |
+| **Hanging baubles** (顶部垂挂彩球) | close-up portraits with empty space at the top | `2–3 simple hand-drawn crayon Christmas baubles hanging from thin uneven white marker strings along the top edge (strawberry red, sky blue, butter yellow with simple zig-zag stripes), leaving the face completely clear` |
+| **Reindeer antlers / Santa hat** (手绘鹿角 / 圣诞帽) | front/side portraits (never combined with `house`/`mitten`/`wreath`) | `a naive fluffy red-and-white crayon Santa hat sitting lightly on the person's head (not covering the eyes)` OR `a pair of playful brown crayon reindeer antlers doodled lightly above the person's head with two tiny glowing stars` |
+| **Cozy doodle scarf** (手绘围巾) | half-body portraits | `a loose, playful red-and-green crayon striped scarf doodled softly around the neck with fluffy fibrous edges` |
+
+### B. Small Christmas accents (pick at most 1–2 in empty corners/ground, same brush as the chosen look)
+
+- **Christmas tree (`tree`)**: `a naive zig-zag blue or pine-green crayon Christmas tree with tiny white dots and a small glowing yellow star on top`
+- **Candy cane (`candy_cane`)**: `one small hand-drawn white-and-red striped fluffy crayon candy cane`
+- **Gift box (`gift`)**: `one small wobbly crayon gift box with a loose yellow ribbon bow`
+- **Christmas stocking (`stocking`)**: `one small hand-drawn red crayon stocking with a fluffy cotton-white cuff`
+- **Bell (`bell`)**: `one small butter-yellow crayon Christmas bell with a tiny red bow`
+- **Snowman (`snowman`)**: `one tiny naive white marker/cotton snowman with an orange carrot nose and tiny red crayon scarf`
+- **Reindeer (`reindeer`)**: `one simple childlike white or brown crayon outline doodle of a little reindeer standing in the corner`
+- **Gingerbread man (`gingerbread`)**: `one tiny warm-brown crayon gingerbread man outline with little white cotton dots`
+- **Hot cocoa mug (`cocoa`)**: `one tiny hand-drawn crayon mug with 2–3 wispy white marker steam curls`
+- **Holly / mistletoe (`holly`)**: `a tiny pair of green crayon holly leaves with 3 red fuzzy berry dots next to the handwritten text`
+
+### Restraint reminder for Christmas requests
+
+- **Good (restraint = reference quality):** `snowfall` bokeh + 1 fluffy Santa hat + short `"Merry Christmas"` · OR · top hanging crayon baubles + 4–5 tiny pastel dots + `"stay cozy"` · OR · `rings` replaced by glowing Christmas fairy lights + 2 white snowflakes.
+- **Bad (never do this):** Santa hat + mitten frame + snowfall + candy cane + gift box + bells all on one photo.
+

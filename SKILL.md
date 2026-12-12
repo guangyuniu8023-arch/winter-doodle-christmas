@@ -37,9 +37,12 @@ the photo completely untouched**. Follow these rules strictly:
 
 1. **Pick EXACTLY ONE look (1 reference image) per photo.** Never combine two looks (e.g. never stack
    `mitten` + `snowfall` or `rings` + `confetti`) unless the user explicitly asks to mix styles.
-2. **Do NOT pile on unrequested Christmas extras.** Each look is already complete on its own. Only add
-   extra Christmas motifs (Santa hat, gift box, candy cane, bell, stocking, snowman, tree, reindeer)
-   when the user specifically asks for them — and even then add at most 1–2 items.
+2. **Do NOT pile on unrequested Christmas extras.** Each look is already complete on its own. When a
+   stronger Christmas vibe is desired (or requested), choose **1 Christmas hero** (e.g. fairy lights,
+   hand-drawn wreath frame, hanging baubles, crayon reindeer antlers, Santa hat, doodle scarf) OR
+   add **at most 1–2 small accents** (tree, candy cane, gift box, stocking, bell, snowman, reindeer,
+   gingerbread man, hot cocoa mug, holly) — all strictly in the same fluffy-crayon / cotton-marker /
+   soft-glow brush (full prompt phrases in [references/ai-paint-mode.md](references/ai-paint-mode.md)).
 3. **Never stack conflicting elements:**
    - Never put a Santa hat on top of a frame look (`house` or `mitten`).
    - Never cover faces, eyes, or key props (such as a flower bouquet or a pet's face).
