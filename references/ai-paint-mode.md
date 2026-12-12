@@ -1,93 +1,114 @@
-# Image-model painting + dual-track workflow (Track A & Track B)
+# Image-model painting + adaptive dual-track workflow (Track A & Track B)
 
-This skill uses a **photo-first two-track workflow** anchored on the 7 reference photographs in
-`assets/style-refs/`:
+This skill uses a **photo-first, runtime-adaptive two-track workflow** anchored on the 7 reference
+photographs in `assets/style-refs/`:
 
 - **Track A (Direct Doodle Overlay):** for natural lifestyle, travel, street, snow, café, couple, or
-  pet photos — paint **one** matching doodle template directly onto the user's photo, then run
-  `scripts/restore_original.py` to restore every non-doodle pixel and all faces back to `PHOTO`.
-- **Track B (Two-Step Atmospheric Photoshoot + Doodle):** for photos unsuitable for direct overlay
-  (ID/passport photos, tight headshots/大头照, formal studio/office shots, or scenes that cannot
-  naturally carry a winter Christmas mood):
-  1. **Step B1:** generate a **clean, doodle-free 35mm winter/Christmas atmospheric film photoshoot**
-     preserving the user's exact face/identity, styled and framed to match the chosen reference in
-     `assets/style-refs/` (`/tmp/wdc_base_<name>.png`).
-  2. **Step B2:** run the exact Track A doodle-painting pass on `/tmp/wdc_base_<name>.png`, then run
-     `scripts/restore_original.py /tmp/wdc_base_<name>.png /tmp/wdc_edit_<name>.png -o OUT.png` to
-     lock the clean photoshoot base & face pixel-exact while preserving the crisp naive doodle
-     strokes.
+  pet photos — paint **one** matching doodle template directly onto the user's photo (prioritizing
+  `rings` and `human_tree` on full-body or legs-visible half-body solo shots).
+- **Track B (Reference-Matched Winter Atmospheric Photoshoot + Doodle):** for photos unsuitable for
+  direct overlay (ID/passport photos, tight headshots/大头照, formal studio/office shots, or scenes
+  that cannot naturally carry a winter Christmas vibe) — generates a 35mm snowy film photoshoot
+  preserving the user's exact face/identity with matching hand-drawn doodles.
+
+## Runtime Auto-Adaptation (choose automatically based on your environment!)
+
+| Runtime environment | Multi-photo batching (`N > 1`) | Track B mode | Post-processing |
+|---|---|---|---|
+| **Hosted / Interactive-Confirmation / No-Python** *(e.g. mobile/web AI creation apps with per-call credit confirmation like Seedream 5.0 Flash)* | **ALWAYS pack all `N` photos (Track A + Track B mixed) into ONE single native multi-image / batch tool call** (`tasks[]` / `prompts[]` / `count=N` / group generation) → 1 confirmation card outputs `N` separate standalone images! | **One-Step Direct (一步直出):** generate snowy film photoshoot + single doodle template in 1 pass (saves 50% credits & avoids leaking intermediate base photos in chat) | Skip `restore_original.py` when no local Python/shell exists; rely on strict original-preservation prompt for Track A |
+| **Local Shell + Python** *(local CLI/IDE agent with `scripts/restore_original.py` & no confirmation card)* | Use 1 native batch call if supported; otherwise fire **parallel waves** (never sequential 1-by-1) | **Two-Step (两步法):** Step B1 clean photoshoot base (`/tmp/wdc_base_*.png`) → Step B2 doodle edit (`/tmp/wdc_edit_*.png`) | Run `scripts/restore_original.py` against `PHOTO` (Track A) or `/tmp/wdc_base_*.png` (Track B Step B2) to lock faces & non-doodle pixels pixel-exact |
 
 ---
 
-## Step-by-step execution (supports single photo & batch-parallel multi-photo)
+## Native Single-Call Multi-Image Batch Execution (PREFERRED whenever `N > 1`!)
 
-> **Multi-photo batch-parallel rule (`N > 1`):** Do **NOT** run photos one-by-one sequentially, and
-> do **NOT** pack multiple photos into a single grid/collage generation call. Run each stage below
-> **in parallel across the entire batch**:
-> - **Wave 0:** inspect all `N` photos in parallel and finalize the full Track A / Track B + template + text table.
-> - **Wave 1 (Track B only):** fire ALL Track B Step B1 clean-photoshoot calls in parallel in one turn → inspect all `/tmp/wdc_base_*.png` in parallel.
-> - **Wave 2 (all `N` photos):** fire ALL Track A doodle edits + ALL Track B Step B2 doodle edits in parallel in one turn.
-> - **Wave 3:** batch-run `restore_original.py` for all `N` outputs in one shell call → inspect all `check.jpg` files in parallel → deliver all `N` final `OUT.png` files together.
+When the user uploads `N > 1` photos (or requests `N > 1` outputs from 1 photo) AND the image tool
+supports generating multiple independent images in **ONE single tool call**:
 
-1. **Inspect & triage ALL input photos first (before calling any image tool):**
-   - Classify each photo as **Track A** or **Track B** (see Step 1 Triage Gate in `SKILL.md`).
-   - Assign **1 template** per photo:
-     - Full-body or legs-visible half-body solo photos (Track A) and Track B solo photoshoots
-       **prioritize `rings` and `human_tree`**.
-     - For multi-photo batches, aim for distinct templates & distinct texts **without ever forcing
-       an ill-fitting template** ("效果好优先于凑不重样"). Every photo gets fresh, scene-matched
-       handwritten text.
-2. **If Track B → Run Step B1 first (clean photoshoot base; parallel across all Track B photos in a batch):**
-   - Pass **Image 1 = user's original photo** (identity reference) and **Image 2 = chosen
-     `assets/style-refs/ref_*.jpg`** (35mm film tone, snow atmosphere, and framing guide ONLY — NO
-     doodles/text yet!).
-   - Use the **Track B — Step B1 Prompt Template** + matching **Scene Blueprint** below.
-   - Save to `/tmp/wdc_base_<name>.png` (NEVER deliver to user).
-   - Open `/tmp/wdc_base_<name>.png` internally to verify: authentic resemblance to the user,
-     natural 35mm film texture (not plastic AI CGI), zero stray doodles/text, and generous breathing
-     room for the chosen template. If face identity drifted or framing is awkward, regenerate Step
-     B1 **once** before moving to Step B2.
-3. **Paint doodles ONCE per photo (Track A, or Track B Step B2; fire ALL `N` calls in parallel for multi-photo batches):**
-   - Pass:
-     - **Image 1:** `PHOTO` (Track A) **OR** `/tmp/wdc_base_<name>.png` (Track B Step B2),
-     - **Image 2:** the single matching reference image from `assets/style-refs/` (doodle brush
-       texture, restraint, and handwriting reference ONLY),
-     - the filled **Doodle-Painting Prompt Template** below, customized with exact locations of
-       empty space, pose/hands, and props to avoid in Image 1.
-   - Save raw edit to `/tmp/wdc_edit_<name>.png` (NEVER in the final deliverable folder).
-4. **Restore the base photo everywhere outside the doodles:**
-   ```bash
-   # Track A: base is user's original PHOTO
-   python3 <skill>/scripts/restore_original.py PHOTO /tmp/wdc_edit_<name>.png -o OUT.png \
-       [--subjects "x0,y0,x1,y1;..."]
+### Case 1: The tool accepts a structured array (`tasks[]` / `prompts[]` / `requests[]`)
+- Submit **all `N` tasks inside ONE single tool call** — each item carries its own input photo,
+  matching `assets/style-refs/ref_*.jpg`, and filled Track A or Track B prompt.
 
-   # Track B: base is the Step B1 clean photoshoot /tmp/wdc_base_<name>.png (NEVER the raw ID photo!)
-   python3 <skill>/scripts/restore_original.py /tmp/wdc_base_<name>.png /tmp/wdc_edit_<name>.png -o OUT.png \
-       [--subjects "x0,y0,x1,y1;..."]
-   ```
-   - `restore_original.py` writes **ONLY** `OUT.png` to `-o`; diagnostic `check.jpg` and `mask.png`
-     are written to `/tmp/winter_doodle_debug/` (printed in JSON).
-   - Open `/tmp/winter_doodle_debug/...check.jpg` internally to verify, and **deliver ONLY `OUT.png`**
-     to the user.
-5. **Fix-ups if needed:**
-   - Faint white doodle on bright snow/sky got dropped → add `--keep "x0,y0,x1,y1"` over that box,
-     or lower `--hi 18 --lo 8`.
-   - Minor model nudge on clothes/background leaked through → add `--drop "x0,y0,x1,y1"`.
-   - Faces are always restored pixel-exact from the base photo (`PHOTO` in Track A, `wdc_base` in
-     Track B); pass `--allow-face-edits` only if a doodle intentionally touches a face (rare).
-   - Warnings about weak alignment (`ecc < 0.8`), changed aspect ratio, or `> 35%` kept pixels mean
-     the doodle pass re-framed or repainted the scene → regenerate the doodle pass **once** with a
-     stricter prompt, or fall back to `scripts/make_doodle.py`.
-6. **Chinese text & extra-shaky handwriting:** if the text is in Chinese (or if English letters look
-   too printed), ask the doodle pass for `No text or letters.` and stamp the text onto `OUT.png`
-   afterwards using `scripts/make_doodle.py` (elastic hand-tremor warp + monoline brush).
+### Case 2: The tool uses native group/multi-image generation (`count=N` / `num_images=N` / Seedream 组图模式)
+- Pass **ONE single tool call** with `count = N` (or the tool's equivalent multi-image count
+  parameter), attach the user's `N` input photos (plus the key `assets/style-refs/` style references
+  if supported), and use the prompt template below so every output image is a **separate standalone
+  full-frame photo** mapped 1-to-1 to its input photo:
+
+```
+Generate {N} SEPARATE, INDEPENDENT full-frame photographs — one standalone output image for each
+assignment below. CRITICAL: Output {N} individual standalone photos (NEVER merge them into a 2x2
+collage, grid, split-screen, or contact sheet).
+
+Shared doodle visual language across all {N} outputs (matching the reference style):
+naive, childlike phone sticker-app winter/Christmas doodles with soft fluffy crayon / cotton marker /
+hazy glow strokes, generous untouched space (keep 70-85% of every photo completely clean), and
+delicate tall-slender shaky handwritten lettering. STRICTLY FORBIDDEN across all outputs: cartoon
+characters, emojis, glossy 3D stickers, sharp blinding lens-flare starbursts, or any unlisted
+objects.
+
+- Output Image 1 (based on User Photo 1 — {TRACK_A_OR_B_1}, template `{LOOK_1}`):
+  {FILLED_SINGLE_IMAGE_SPEC_1}
+- Output Image 2 (based on User Photo 2 — {TRACK_A_OR_B_2}, template `{LOOK_2}`):
+  {FILLED_SINGLE_IMAGE_SPEC_2}
+...
+- Output Image {N} (based on User Photo {N} — {TRACK_A_OR_B_N}, template `{LOOK_N}`):
+  {FILLED_SINGLE_IMAGE_SPEC_N}
+```
+
+*(Where each `{FILLED_SINGLE_IMAGE_SPEC_k}` concisely specifies:
+- For **Track A:** "Keep User Photo k pixel-faithful (same face, expression, clothes, props, lighting, background, framing). Only ADD `{DOODLES_k}` + `{TEXT_RULE_k}`. Do not cover face or props."
+- For **Track B (One-Step):** "Preserve the EXACT face/identity of the person in User Photo k, relaxed into a natural candid winter smile. Create a candid 35mm winter film travel photograph — `{WARDROBE_k}`, `{SCENE_BLUEPRINT_k}` — and overlay ONLY `{DOODLES_k}` + `{TEXT_RULE_k}` in naive fluffy crayon/marker sticker-app texture (70-85% clean photo).")*
 
 ---
 
-## Track B — Step B1 Prompt Template (Clean 35mm Winter/Christmas Atmospheric Photoshoot)
+## Track B — One-Step Prompt Template (Hosted / Interactive-Confirmation / No-Python Mode)
 
-Use ONLY for **Track B** photos (ID/passport photos, tight headshots, formal/incompatible scenes).
-Pass **Image 1 = user's original photo** and **Image 2 = chosen `assets/style-refs/ref_*.jpg`**.
+Use this **One-Step** template for Track B photos whenever running in a hosted/interactive-confirmation
+or no-Python environment (so Track B takes only **1 call**, works seamlessly inside a single-call
+multi-image batch, and never exposes intermediate base photos).
+Pass **Image 1 = user's original photo** (identity reference) and **Image 2 = chosen
+`assets/style-refs/ref_*.jpg`** (35mm winter film photography + doodle brush texture reference).
+
+```
+Create a candid, authentic 35mm winter film travel photograph starring the EXACT person(s) from the
+first image, finished with restrained hand-drawn winter/Christmas doodles strictly matching the
+second (reference) image's photography tone AND doodle brush texture.
+
+1. Identity preservation (CRITICAL):
+- Faithfully preserve the exact facial features, face shape, eyes, nose, lips, skin texture, age,
+  gender, glasses (if worn), and natural hair color/character of the person(s) in the first image so
+  they are unmistakably the same real person — NEVER turn them into a generic airbrushed AI model.
+- Gently relax any stiff ID/studio expression into a warm, natural candid winter smile.
+
+2. 35mm winter film photography layer (match the second image's film mood ONLY — never copy its people):
+- Authentic Japanese/Nordic 35mm candid winter travel film aesthetic: natural overcast snow light or
+  nostalgic retro flash mood, subtle organic film grain, softly lifted faded shadows, muted clean
+  snowy palette, genuine lived-in realism (NEVER glossy studio retouching, NEVER HDR, NEVER gaudy
+  red-and-green mall Christmas studio props).
+- Wardrobe: {WARDROBE}.
+- Scene, framing, and pose: {SCENE_BLUEPRINT}.
+
+3. Restrained hand-drawn doodle layer (strictly match the second image's naive phone sticker-app
+   brush texture, weight, and sparse restraint — keep 70-85% of the photo completely clean!):
+- Doodles to add: {DOODLES}.
+- {TEXT_RULE}
+- Do not cover any face. STRICTLY FORBIDDEN: do NOT add any unlisted objects, cartoon characters,
+  emojis, glossy 3D stickers, sharp blinding lens-flare starbursts, or extra decorations not
+  explicitly listed above.
+```
+
+---
+
+## Track B — Two-Step Prompt Template (Local Shell + Python Mode with `restore_original.py`)
+
+Use this **Two-Step** workflow ONLY when local Python/shell is available and there is no per-call
+user confirmation card:
+- **Step B1:** generate `/tmp/wdc_base_<name>.png` (clean doodle-free 35mm winter photoshoot).
+- **Step B2:** run the **Track A Doodle-Painting Prompt** on `/tmp/wdc_base_<name>.png` →
+  `/tmp/wdc_edit_<name>.png` → `python3 <skill>/scripts/restore_original.py /tmp/wdc_base_<name>.png /tmp/wdc_edit_<name>.png -o OUT.png` (locks the photoshoot base & face pixel-exact!).
+
+### Step B1 Prompt (Clean Photoshoot Base — NO doodles/text yet!)
 
 ```
 Create a candid, authentic 35mm winter film travel photograph starring the EXACT person(s) from the
@@ -115,6 +136,10 @@ CRITICAL EXCLUSIONS:
   snowflakes, hearts, music notes, stickers, borders, frames, or text anywhere on the image.
 ```
 
+---
+
+## Adaptive `{WARDROBE}` & `{SCENE_BLUEPRINT}` Library (used by both 1-Step and 2-Step Track B)
+
 ### Adaptive `{WARDROBE}` guidance (customize naturally to Image 1's person)
 
 - **Default effortless solo winter styling (female / soft style):** cozy cream or oat-white long
@@ -127,18 +152,15 @@ CRITICAL EXCLUSIONS:
 - **Couple / two people:** complementary cream/oat-white and charcoal/navy winter coats echoing the
   effortless tonal contrast in `assets/style-refs/`, cozy beanies/scarves, winter boots.
 - *(Tip: if the person's distinctive hairstyle is a major part of their recognizability, keep their
-  hair clearly visible — either hatless with a cozy scarf, or with their hair framing the face
-  naturally beneath a loose beanie.)*
+  hair clearly visible — either hatless with a cozy scarf, or framing the face naturally beneath a
+  loose beanie.)*
 
 ### Track B Scene Blueprints (`{SCENE_BLUEPRINT}`, matched 1-to-1 with the 8 templates)
 
-Pick the row matching your assigned template so Step B1 builds the **exact framing & breathing room**
-that makes Step B2 doodles look effortless:
-
-| template | reference image | `{SCENE_BLUEPRINT}` (clean photo ONLY — no doodles yet!) |
+| template | reference image | `{SCENE_BLUEPRINT}` |
 |---|---|---|
-| `rings` ⭐ | `assets/style-refs/ref_3_rings.jpg` | **Snowy pine riverbank full-body candid (4:5 or 1:1):** standing naturally upright in powdery snow along a quiet winter river bordered by tall frost-dusted pine and spruce trees; soft overcast winter daylight with gentle faded 35mm film tone; full-body or knees-down portrait centered slightly left-of-center, body naturally angled with a warm candid smile and hands casually tucked in pockets or holding scarf; **generous uncluttered snow and riverbank breathing room on BOTH left and right sides of the body** (and clean open white snow in the lower-right area for future handwritten text). |
-| `human_tree` ⭐ | `assets/style-refs/ref_3_rings.jpg` | **Snowy evergreen clearing upright full-body (4:5):** standing tall upright in fluffy snow along a peaceful winter evergreen forest path with frosted pine trees and soft snowy pines softly receding behind (subtle natural Christmas-forest serenity); natural crisp winter film daylight; full-body candid portrait centered cleanly, arms relaxed or playfully slightly out with a joyful smile; **generous clean pale sky / bright snowy headroom above the head (`top 22–28%` of frame open)** and **wide uncluttered breathing room on BOTH left and right sides** from shoulders down to snow boots so conical wrap loops and a star topper will sit cleanly. |
+| `rings` ⭐ | `assets/style-refs/ref_3_rings.jpg` | **Snowy pine riverbank full-body candid (4:5 or 1:1):** standing naturally upright in powdery snow along a quiet winter river bordered by tall frost-dusted pine and spruce trees; soft overcast winter daylight with gentle faded 35mm film tone; full-body or knees-down portrait centered slightly left-of-center, body naturally angled with a warm candid smile and hands casually tucked in pockets or holding scarf; **generous uncluttered snow and riverbank breathing room on BOTH left and right sides of the body** (and clean open white snow in the lower-right area for handwritten text). |
+| `human_tree` ⭐ | `assets/style-refs/ref_3_rings.jpg` | **Snowy evergreen clearing upright full-body (4:5):** standing tall upright in fluffy snow along a peaceful winter evergreen forest path with frosted pine trees softly receding behind (subtle natural Christmas-forest serenity); natural crisp winter film daylight; full-body candid portrait centered cleanly, arms relaxed or playfully slightly out with a joyful smile; **generous clean pale sky / bright snowy headroom above the head (`top 22–28%` of frame open)** and **wide uncluttered breathing room on BOTH left and right sides** from shoulders down to snow boots so conical wrap loops and a star topper sit cleanly. |
 | `snowfall` | `assets/style-refs/ref_5_snowfall.jpg` | **Blue-hour first-snow flash candid (4:5 or 1:1):** outdoors on a snowy winter twilight evening shot with nostalgic direct on-camera 35mm film flash; dreamy icy-blue winter twilight grade with fine natural falling snow dust in the air; candid medium or 3/4-body portrait in fluffy winter coat and knit hat/scarf, smiling warmly toward camera or looking back playfully over the shoulder; open dreamy snowy blue background with clean uncluttered lower-left and upper-corner space and face clearly lit. |
 | `notes` | `assets/style-refs/ref_4_notes.jpg` | **Joyful snow-toss on wide snowy meadow (1:1 or 4:5):** vast open snowy meadow with distant snow-covered mountains and small snow-roofed timber cabins along the far horizon under a soft bright overcast winter sky; full-body candid sitting or standing happily in deep fluffy snow, **raising both hands joyfully and tossing a light spray of powdery snow upward into the wide empty sky**, head tilted up smiling; generous open pale sky directly above the raised hands and clean flat white snow along the bottom edge. |
 | `confetti` | `assets/style-refs/ref_6_confetti.jpg` | **Minimalist snowy-field leisure canvas (1:1 or 4:5):** expansive untouched white snowfield with distant snowy mountain peaks and tiny snow-dusted wooden cottages far along the horizon, soft airy pastel 35mm film fade; playful relaxed full-body pose sitting or lying back peacefully in the snow in the **lower third** of the frame, smiling naturally; leaving a **large, serene, completely empty expanse of clean white snow across the center and middle-upper frame** as breathing space. |
@@ -166,7 +188,8 @@ the doodle style from the reference image, never its people, objects, or scenery
 Doodles to add: {DOODLES}.
 {TEXT_RULE}
 Do not cover any face or key prop. STRICTLY FORBIDDEN: do NOT add any unlisted objects, cartoon
-characters, emojis, glossy 3D stickers, or extra decorations not explicitly listed above.
+characters, emojis, glossy 3D stickers, sharp blinding lens-flare starbursts, or extra decorations
+not explicitly listed above.
 Keep the exact aspect ratio and framing of the first image.
 ```
 
@@ -179,7 +202,13 @@ Keep the exact aspect ratio and framing of the first image.
   finger-drawn tremor and slightly uneven baseline) — charming and effortless like ref_3_rings and
   ref_6_confetti, NEVER thick clunky comic font, NEVER distorted/messy, and NEVER rigid printed type.
   ```
-- **No text** (when stamping Chinese / extra-wobbly text afterwards with `make_doodle.py`):
+- **Short Chinese text (in hosted/no-Python mode):**
+  ```
+  Handwrite "{TEXT}" in soft shaky {COLOUR} chalk/crayon handwriting in the empty {AREA}, slightly
+  naive and uneven like ref_4_notes / ref_5_snowfall — NEVER printed computer fonts.
+  ```
+- **No text** (when stamping Chinese / extra-wobbly text afterwards with `make_doodle.py` in local
+  Python mode):
   `No text or letters.`
 
 ---
@@ -192,7 +221,7 @@ Keep the exact aspect ratio and framing of the first image.
 | `human_tree` ⭐ | `assets/style-refs/ref_3_rings.jpg` | **signature "human Christmas tree" (same fuzzy glowing loop texture as ref_3_rings):** 5–6 confident, smooth, hand-drawn fuzzy crayon orbits in grass green, soft pink, butter yellow, sky blue and white wrapping cleanly around the subject(s) from shoulders down to legs/feet — each loop completes smooth rounded U-turns on both left and right sides (never wiggly noodles) with subtle ~2–6° casual tilt and slight left/right asymmetry, overall tapering narrower near the shoulders and wider toward the feet in a playful conical Christmas-tree silhouette, crisp 3D wrap occlusion (back arc hidden behind the body, front arc sweeping smoothly across the front), **one soft glowing pale-yellow hand-drawn fuzzy star floating lightly above the head** as a tree topper, plus 2–3 crisp fluffy white snowflakes and 3–4 tiny soft red/yellow fuzzy dots perched along the loops |
 | `mitten` | `assets/style-refs/ref_2_mitten.jpg` | a giant soft cloudy-white fluffy outline of a mitten framing the subject(s) with a blue knitted cuff at the bottom edge, 5–6 soft airbrushed blue polka dots and 4–5 small white fuzzy dots inside the empty space of the mitten (not on the people's clothes), one blue fluffy snowflake, and one sketchy white heart outline in an empty upper corner |
 | `notes` | `assets/style-refs/ref_4_notes.jpg` | a loose upward trail of 7–9 small glowing white hand-drawn music notes rising from {HAND/MOUTH} into the empty upper space, plus 3 tiny blue crayon asterisks near the bottom |
-| `snowfall` | `assets/style-refs/ref_5_snowfall.jpg` | soft out-of-focus white bokeh snowflakes of varied sizes drifting gently across the frame (keeping the face completely clear), 2–3 pale glowing six-pointed stars in the upper corners, plus one tiny snowflake doodle and a tiny yellow circle next to the title |
+| `snowfall` | `assets/style-refs/ref_5_snowfall.jpg` | **dreamy flash-snow bokeh (match ref_5_snowfall closely!):** varied-size soft out-of-focus translucent white circular bokeh snow discs drifting naturally across the frame (a delicate mix of 5–8 larger dreamy blurred round snow orbs, medium soft white circles, and fine snow dust, keeping the face 100% clear), 2–3 very soft matte hazy pale-blue-white 6-pointed hand-drawn stars gently glowing in the upper/side empty space (**soft blurry pastel matte texture like ref_5_snowfall, NEVER sharp blinding lens-flare starbursts or metallic spikes**), plus one tiny hand-drawn snowflake doodle and one tiny soft yellow ring tucked right beside the chalk title |
 | `confetti` | `assets/style-refs/ref_6_confetti.jpg` | 6–8 tiny soft pastel fuzzy dots (pink, green, yellow, blue) lightly scattered in empty areas, 2 small crayon snowflakes (green and blue), and 1 small fuzzy pale-yellow star |
 | `poem` | `assets/style-refs/ref_7_poem.jpg` | stacked pink fluffy hand-lettered single words (playful mixed case like `WinTer / SNow / LOVE`) in the open sky surrounded by a few tiny pink asterisks and dots, a delicate wavy white five-line music staff flowing gently away from the subject(s) with one green note and one blue treble clef, and two small blue crayon Christmas trees in the bottom corners |
 | `starry` | `assets/style-refs/ref_8_starry.jpg` | 6–8 soft glowing pale-yellow five-pointed stars scattered in the upper empty space, plus delicate thin white pen curls and a few tiny white pin-prick stars near the subject(s) |
@@ -215,3 +244,24 @@ drawn in the exact same naive fluffy-crayon / cotton-marker brush, never glossy 
 
 *(Note: Christmas trees `tree`, snowflakes `snowflake`, and stars `star` are already part of the 8 reference templates.)*
 **Do NOT invent or add any element outside the 8 templates + these 4 items.**
+
+---
+
+## Local Python Restoration Reference (Local Shell Mode ONLY)
+
+```bash
+# Track A: base is user's original PHOTO
+python3 <skill>/scripts/restore_original.py PHOTO /tmp/wdc_edit_<name>.png -o OUT.png \
+    [--subjects "x0,y0,x1,y1;..."]
+
+# Track B: base is the Step B1 clean photoshoot /tmp/wdc_base_<name>.png (NEVER the raw ID photo!)
+python3 <skill>/scripts/restore_original.py /tmp/wdc_base_<name>.png /tmp/wdc_edit_<name>.png -o OUT.png \
+    [--subjects "x0,y0,x1,y1;..."]
+```
+
+- `restore_original.py` writes **ONLY** `OUT.png` to `-o`; diagnostic `check.jpg` and `mask.png` go
+  to `/tmp/winter_doodle_debug/`.
+- Faint white stroke on snow/sky missed → `--keep "x0,y0,x1,y1"` or `--hi 18 --lo 8`.
+- Unwanted model shift leaked through → `--drop "x0,y0,x1,y1"`.
+- Weak alignment (`ecc < 0.8`), changed aspect ratio, or `> 35%` kept pixels → regenerate the doodle
+  edit once or fall back to `scripts/make_doodle.py`.
