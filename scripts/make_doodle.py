@@ -43,11 +43,16 @@ PASTELS = ["#f59ab5", "#5ccf6a", "#f6e36b", "#7fb6f0"]
 RING_COLORS = ["#e77fb0", "#3fb84a", "#e0609e", "#f2df4b", "#5b9fe8", "#ffffff"]
 
 LOOK_GRADE = {"mitten": "soft", "rings": "none", "human_tree": "none", "notes": "soft", "snowfall": "icy",
-              "confetti": "none", "poem": "dreamy", "starry": "soft"}
+              "confetti": "none", "poem": "dreamy", "starry": "soft",
+              "santa_cozy": "none", "garland": "none", "polaroid_doodle": "soft", "ribbon_bow": "none",
+              "snow_globe": "soft", "candy_frame": "none"}
 # brush + colour mode used for Christmas extras inside each look
 LOOK_XMAS = {"mitten": ("fluffy", False), "rings": ("crayon", False), "human_tree": ("crayon", False),
              "notes": ("marker", True), "snowfall": ("fluffy", False), "confetti": ("crayon", False),
-             "poem": ("crayon", False), "starry": ("marker", True)}
+             "poem": ("crayon", False), "starry": ("marker", True),
+             "santa_cozy": ("fluffy", False), "garland": ("fluffy", False),
+             "polaroid_doodle": ("crayon", False), "ribbon_bow": ("crayon", False),
+             "snow_globe": ("fluffy", False), "candy_frame": ("crayon", False)}
 DEFAULT_TEXT = {
     "mitten": "WOULD LIKE TO\nSPEND THIS\nWINTER\nWITH YOU",
     "rings": "Have fun, be silly\n&\nkeep warm",
@@ -57,6 +62,12 @@ DEFAULT_TEXT = {
     "confetti": "Have fun, be silly\n&\nkeep warm",
     "poem": "Winter\nSnow\nLove\nWhite\ndream",
     "starry": "Winter\njust is\nromantic",
+    "santa_cozy": "Merry &\nBright",
+    "garland": "warm winter\nnights",
+    "polaroid_doodle": "winter\ndiary",
+    "ribbon_bow": "sweet\ndecember",
+    "snow_globe": "winter\nwonderland",
+    "candy_frame": "Merry &\nSweet",
 }
 XMAS_COLORS = {
     "gift": ("#e8545e", "#f6d55c", None), "candy_cane": ("#ffffff", "#e8424f", None),
@@ -105,13 +116,14 @@ def faces_to_subjects(faces):
 
 
 class Ctx:
-    def __init__(self, rgb, subjects, faces, rng, text=None):
+    def __init__(self, rgb, subjects, faces, rng, text=None, mask=None):
         self.H, self.W = rgb.shape[:2]
         self.u = min(self.H, self.W)
         self.rng = rng
         self.faces = faces or []
         self.subjects = subjects or []
         self.text = text
+        self.mask = mask
         if self.subjects:
             S = np.array(self.subjects)
             self.S = [S[:, 0].min(), S[:, 1].min(), S[:, 2].max(), S[:, 3].max()]
@@ -325,6 +337,25 @@ def look_mitten(c: Ctx, primary=True):
     return els
 
 
+def _mask_band(c: Ctx, y_norm: float):
+    """Return (cx_norm, hw_norm) of the segmented subject silhouette around y_norm, or None."""
+    if c.mask is None:
+        return None
+    H, W = c.mask.shape[:2]
+    y0 = max(0, int((y_norm - 0.032) * H))
+    y1 = min(H, max(y0 + 1, int((y_norm + 0.032) * H)))
+    cols = np.where(c.mask[y0:y1, :].max(axis=0) > 0.35)[0]
+    if len(cols) < max(6, int(0.03 * W)):
+        return None
+    # trim extreme 2% stray pixels so loose hair/fingers don't blow up ring width
+    xl = float(np.percentile(cols, 2)) / W
+    xr = float(np.percentile(cols, 98)) / W
+    hw = (xr - xl) / 2.0
+    if hw < 0.025:
+        return None
+    return (xl + xr) / 2.0, hw
+
+
 def look_rings(c: Ctx, primary=True):
     S, rng = c.S, c.rng
     sw, sh = S[2] - S[0], S[3] - S[1]
@@ -333,15 +364,28 @@ def look_rings(c: Ctx, primary=True):
     if yb - ya < 0.12:
         ya, yb = S[1] + 0.3 * sh, S[3]
     n = 6 if (yb - ya) > 0.3 else 5
+    ys = np.linspace(ya, yb, n)
+    slices = [_mask_band(c, float(y)) for y in ys]
+    valid_hws = [sl[1] for sl in slices if sl is not None]
+    torso_hw = float(np.percentile(valid_hws, 72)) if valid_hws else (sw / 2.0 * 0.85)
     rings = []
     cx = (S[0] + S[2]) / 2
-    for i, y in enumerate(np.linspace(ya, yb, n)):
-        rcx = float(cx + rng.normal(0, 0.032) * sw)
-        rx = min(sw / 2 * rng.uniform(1.20, 1.48), rcx - 0.03, 0.97 - rcx)
+    for i, (y, sl) in enumerate(zip(ys, slices)):
+        if sl is not None:
+            m_cx, m_hw = sl
+            rcx = float(0.75 * m_cx + 0.25 * cx + rng.normal(0, 0.012) * sw)
+            # hug real body silhouette snugly: only ~14-24% clearance past each edge (never giant hula hoops!)
+            raw_rx = m_hw * rng.uniform(1.14, 1.25) + 0.014
+            rx = max(m_hw + 0.016, min(raw_rx, m_hw + 0.056))
+            rx = max(rx, torso_hw * 0.72)  # keep ankle rings gracefully proportioned
+        else:
+            rcx = float(cx + rng.normal(0, 0.022) * sw)
+            rx = sw / 2 * rng.uniform(1.06, 1.18)
+        rx = min(rx, rcx - 0.03, 0.97 - rcx)
         # confident smooth hand-drawn orbit: both left & right U-turns intact, gap hidden behind body,
         # gentle slight tilt and subtle asymmetry (like ref 3 — never wiggly spaghetti or CAD circles)
-        rings.append({"y": float(y + rng.normal(0, 0.009)), "cx": rcx,
-                      "rx": float(rx), "ry": float(rx * c.W / c.H * rng.uniform(0.09, 0.13)),
+        rings.append({"y": float(y + rng.normal(0, 0.008)), "cx": rcx,
+                      "rx": float(rx), "ry": float(rx * c.W / c.H * rng.uniform(0.095, 0.13)),
                       "a0": float(-math.pi / 2 + rng.uniform(-0.45, 0.45)),
                       "sweep": float(rng.uniform(1.88, 2.08) * math.pi),
                       "tilt": float(rng.uniform(-0.075, 0.025)),
@@ -355,7 +399,7 @@ def look_rings(c: Ctx, primary=True):
     for k, i in enumerate(sorted(rng.choice(n, size=min(3, n), replace=False))):
         r = rings[i]
         side = -1 if k % 2 == 0 else 1
-        els.append({"type": "snowflake", "at": [r["cx"] + side * r["rx"] * rng.uniform(0.6, 0.9),
+        els.append({"type": "snowflake", "at": [r["cx"] + side * r["rx"] * rng.uniform(0.65, 0.92),
                                                 r["y"] - r["ry"] * 0.3],
                     "size": rng.uniform(0.036, 0.046), "brush": "fluffy", "color": WHITE, "width": 0.72})
     if primary:
@@ -443,16 +487,16 @@ def look_confetti(c: Ctx, primary=True):
                              bias=lambda x, y: 0.3 * abs(x - 0.5), extra={"width": 0.85})
     for i in range(10):
         s = rng.uniform(0.011, 0.017)
-        p = c.find_spot(2 * c.nx(s) + 0.03, 2 * c.ny(s) + 0.03, w_subj=3, w_busy=0.4, spread=4)
+        p = c.find_spot(2 * c.nx(s) + 0.03, 2 * c.ny(s) + 0.03, w_subj=6.5, w_busy=0.4, spread=4)
         if p:
             els.append({"type": "dot", "at": list(p), "size": s, "brush": "airbrush", "color": PASTELS[i % 4]})
     for col in (GREEN, "#6aa8ee"):
         s = rng.uniform(0.035, 0.045)
-        p = c.find_spot(2 * c.nx(s), 2 * c.ny(s), w_subj=3, w_busy=0.5, spread=2.5)
+        p = c.find_spot(2 * c.nx(s), 2 * c.ny(s), w_subj=9.5, w_busy=0.5, spread=2.5)
         if p:
             els.append({"type": "snowflake", "at": list(p), "size": s, "brush": "crayon", "color": col})
     s = 0.026
-    p = c.find_spot(2 * c.nx(s), 2 * c.ny(s), w_subj=3, w_busy=0.5, bias=lambda x, y: 0.5 * y)
+    p = c.find_spot(2 * c.nx(s), 2 * c.ny(s), w_subj=8.0, w_busy=0.5, bias=lambda x, y: 0.5 * y)
     if p:
         els.append({"type": "star", "at": list(p), "size": s, "brush": "airbrush", "color": "#f7ea7a",
                     "opts": {"filled": True}, "rot": rng.uniform(-20, 20)})
@@ -536,18 +580,28 @@ def look_starry(c: Ctx, primary=True):
         parts = txt.split("|") if txt else []
         subs = c.subjects[:2] if c.subjects else [c.S]
         blocks = []
-        for i, b in enumerate(subs):
-            if not parts:
-                break
-            t = parts[i % len(parts)].strip("\n")
+        if len(parts) == 1 and len(subs) == 1:
+            # single subject: place delicate white script in the cleanest open space (never over bouquet/face)
+            t = parts[0].strip("\n")
             fk = pick_font(t, "script")
-            bw = (b[2] - b[0])
-            px = dk.fit_px(t, fk, max(bw * 0.95, c.nx(0.15)) * c.W, 0.3 * c.H, hi=0.045 * c.u)
-            cx = (b[0] + b[2]) / 2
-            top = max([f[3] for f in c.faces if b[0] < (f[0] + f[2]) / 2 < b[2]] + [b[1] + 0.25 * (b[3] - b[1])])
-            tw, th = dk.text_size(t, fk, px)
-            cy = min(0.95 - th / 2 / c.H, top + 0.04 + th / 2 / c.H)
-            blocks.append([t, fk, px, cx, cy, tw, th])
+            size, wn, hn = c.text_block(t, fk, 0.046, 0.36)
+            p = c.find_spot(wn * 1.15, hn * 1.15, w_subj=8.0, w_busy=0.6, bias=lambda x, y: 0.25 * y)
+            if p:
+                tw, th = wn * c.W, hn * c.H
+                blocks.append([t, fk, size * c.u, p[0], p[1], tw, th])
+        if not blocks:
+            for i, b in enumerate(subs):
+                if not parts:
+                    break
+                t = parts[i % len(parts)].strip("\n")
+                fk = pick_font(t, "script")
+                bw = (b[2] - b[0])
+                px = dk.fit_px(t, fk, max(bw * 0.95, c.nx(0.15)) * c.W, 0.3 * c.H, hi=0.045 * c.u)
+                cx = (b[0] + b[2]) / 2
+                top = max([f[3] for f in c.faces if b[0] < (f[0] + f[2]) / 2 < b[2]] + [b[1] + 0.25 * (b[3] - b[1])])
+                tw, th = dk.text_size(t, fk, px)
+                cy = min(0.95 - th / 2 / c.H, top + 0.04 + th / 2 / c.H)
+                blocks.append([t, fk, px, cx, cy, tw, th])
         if len(blocks) == 2:  # keep two blocks from colliding
             blocks.sort(key=lambda q: q[3])
             L, R = blocks
@@ -572,8 +626,8 @@ def look_starry(c: Ctx, primary=True):
 
 
 def look_human_tree(c: Ctx, primary=True):
-    """Human Christmas tree: conical top-narrower/bottom-wider fluffy crayon rings wrapped around
-    the body (with 3D occlusion), a glowing yellow topper star above the head, and tiny ornaments."""
+    """Human Christmas tree: fitted conical fluffy crayon rings wrapped snugly around the body
+    silhouette (with 3D occlusion), a glowing yellow topper star above the head, and tiny ornaments."""
     S, rng = c.S, c.rng
     sw, sh = S[2] - S[0], S[3] - S[1]
     ya = (max(f[3] for f in c.faces) + 0.025) if c.faces else (S[1] + 0.22 * sh)
@@ -582,15 +636,28 @@ def look_human_tree(c: Ctx, primary=True):
         ya, yb = S[1] + 0.25 * sh, S[3]
     n = 6 if (yb - ya) > 0.28 else 5
     tree_cols = ["#45bf55", "#e8679a", "#f3df55", "#45bf55", "#5b9be6", "#ffffff"]
+    ys = np.linspace(ya, yb, n)
+    slices = [_mask_band(c, float(y)) for y in ys]
+    valid_hws = [sl[1] for sl in slices if sl is not None]
+    torso_hw = float(np.percentile(valid_hws, 72)) if valid_hws else (sw / 2.0 * 0.85)
     rings = []
     cx = (S[0] + S[2]) / 2
-    for i, y in enumerate(np.linspace(ya, yb, n)):
+    for i, (y, sl) in enumerate(zip(ys, slices)):
         t_pos = i / max(1, n - 1)
-        taper = 0.88 + 0.72 * t_pos  # narrower near shoulders, wider near feet like a Christmas tree
-        rcx = float(cx + rng.normal(0, 0.028) * sw)
-        rx = min(sw / 2 * taper * rng.uniform(0.94, 1.08), rcx - 0.03, 0.97 - rcx)
-        rings.append({"y": float(y + rng.normal(0, 0.008)), "cx": rcx,
-                      "rx": float(rx), "ry": float(rx * c.W / c.H * rng.uniform(0.09, 0.13)),
+        # subtle sculpted cone: snug at shoulders, gracefully wider at feet without oversized detached hoops
+        cone_mult = 0.90 + 0.38 * t_pos
+        if sl is not None:
+            m_cx, m_hw = sl
+            rcx = float(0.70 * m_cx + 0.30 * cx + rng.normal(0, 0.012) * sw)
+            target_rx = max(m_hw * (1.10 + 0.10 * t_pos) + 0.012, torso_hw * cone_mult * rng.uniform(0.95, 1.05))
+            # never stick out too far past the actual silhouette at this height
+            rx = min(target_rx, m_hw + 0.055 + 0.032 * t_pos)
+        else:
+            rcx = float(cx + rng.normal(0, 0.02) * sw)
+            rx = sw / 2 * (0.86 + 0.36 * t_pos) * rng.uniform(0.95, 1.05)
+        rx = min(rx, rcx - 0.03, 0.97 - rcx)
+        rings.append({"y": float(y + rng.normal(0, 0.007)), "cx": rcx,
+                      "rx": float(rx), "ry": float(rx * c.W / c.H * rng.uniform(0.095, 0.13)),
                       "a0": float(-math.pi / 2 + rng.uniform(-0.45, 0.45)),
                       "sweep": float(rng.uniform(1.88, 2.08) * math.pi),
                       "tilt": float(rng.uniform(-0.07, 0.02)),
@@ -601,36 +668,267 @@ def look_human_tree(c: Ctx, primary=True):
             "wobble": 0.45, "wrap": True, "subject_box": S}]
     for r in rings:
         c.occupy([r["cx"] - r["rx"], r["y"] - r["ry"], r["cx"] + r["rx"], r["y"] + r["ry"]], grow=0)
-    # glowing yellow topper star floating right above the subject(s)
-    top_y = max(0.06, S[1] - c.ny(0.055))
-    star_s = rng.uniform(0.042, 0.052)
-    els.append({"type": "star", "at": [cx, top_y], "size": star_s, "brush": "glow", "color": "#fff08a",
+    # glowing yellow topper star floating right above the subject's head
+    head_cx = ((c.faces[0][0] + c.faces[0][2]) / 2) if c.faces else cx
+    top_y = max(0.055, S[1] - c.ny(0.052))
+    star_s = rng.uniform(0.04, 0.05)
+    els.append({"type": "star", "at": [head_cx, top_y], "size": star_s, "brush": "glow", "color": "#fff08a",
                 "opts": {"filled": True, "inner": 0.45}, "rot": float(rng.uniform(-12, 12))})
-    c.occupy([cx - c.nx(star_s), top_y - c.ny(star_s), cx + c.nx(star_s), top_y + c.ny(star_s)], grow=0.01)
-    # 3 white snowflakes + 4 tiny festive dots perched along the spiral rings
+    c.occupy([head_cx - c.nx(star_s), top_y - c.ny(star_s), head_cx + c.nx(star_s), top_y + c.ny(star_s)], grow=0.01)
+    # 3 crisp white snowflakes + 4 tiny festive dots perched along the spiral rings
     for k, i in enumerate(sorted(rng.choice(n, size=min(3, n), replace=False))):
         r = rings[i]
         side = -1 if k % 2 == 0 else 1
-        els.append({"type": "snowflake", "at": [r["cx"] + side * r["rx"] * rng.uniform(0.55, 0.88),
+        els.append({"type": "snowflake", "at": [r["cx"] + side * r["rx"] * rng.uniform(0.62, 0.90),
                                                 r["y"] - r["ry"] * 0.2],
                     "size": rng.uniform(0.034, 0.044), "brush": "fluffy", "color": WHITE, "width": 0.72})
     dot_cols = [RED, YELLOW, PINK, BLUE]
     for k in range(min(4, n)):
         r = rings[(k + 1) % n]
         side = 1 if k % 2 == 0 else -1
-        els.append({"type": "dot", "at": [r["cx"] + side * r["rx"] * rng.uniform(0.3, 0.8),
+        els.append({"type": "dot", "at": [r["cx"] + side * r["rx"] * rng.uniform(0.32, 0.80),
                                           r["y"] + r["ry"] * 0.35],
-                    "size": rng.uniform(0.011, 0.015), "brush": "airbrush", "color": dot_cols[k % 4]})
+                    "size": rng.uniform(0.010, 0.014), "brush": "airbrush", "color": dot_cols[k % 4]})
     if primary:
         txt = c.text if c.text is not None else DEFAULT_TEXT["human_tree"]
         if txt:
-            els += text_free(c, txt, "kid", "crayon", BLUE, 0.076, 0.42,
+            els += text_free(c, txt, "kid", "crayon", BLUE, 0.074, 0.42,
                              bias=lambda x, y: 0.35 * abs(y - 0.25), extra={"width": 0.85})
     return els
 
 
+def look_santa_cozy(c: Ctx, primary=True):
+    """Cozy portrait look: fluffy hand-drawn red-and-white Santa hat tilted naturally on the head,
+    paired with crisp fluffy snowflakes, tiny pastel dots, and a warm handwritten phrase."""
+    S, rng = c.S, c.rng
+    els = []
+    heads = list(c.faces) if c.faces else [[S[0] + 0.22 * (S[2] - S[0]), S[1] + 0.02 * (S[3] - S[1]),
+                                            S[2] - 0.22 * (S[2] - S[0]), S[1] + 0.35 * (S[3] - S[1])]]
+    for x0, y0, x1, y1 in heads[:2]:
+        hw, hh = (x1 - x0) * c.W, (y1 - y0) * c.H
+        size_px = hw * 0.62
+        cx_h = (x0 + x1) / 2 * c.W + 0.02 * hw
+        cy_h = max(size_px * 0.62, y0 * c.H + 0.12 * hh - 0.52 * size_px)
+        s_n = size_px / c.u
+        els.append({"type": "santa_hat", "at": [cx_h / c.W, cy_h / c.H], "size": s_n, "brush": "crayon",
+                    "color": "#e24350", "accent": WHITE, "rot": float(rng.uniform(-9, 9)),
+                    "opts": {"filled": True}})
+        c.occupy([cx_h / c.W - c.nx(s_n), cy_h / c.H - c.ny(s_n), cx_h / c.W + c.nx(s_n), cy_h / c.H + c.ny(s_n)],
+                 grow=0.02)
+    for _ in range(3):
+        s = rng.uniform(0.032, 0.044)
+        p = c.find_spot(2 * c.nx(s), 2 * c.ny(s), w_subj=8.0, w_busy=0.5, spread=3.0)
+        if p:
+            els.append({"type": "snowflake", "at": list(p), "size": s, "brush": "fluffy", "color": WHITE, "width": 0.72})
+    for i, col in enumerate(["#f6df6b", "#f59ab5", "#7fb6f0", "#f6df6b", WHITE]):
+        s = rng.uniform(0.010, 0.015)
+        p = c.find_spot(2 * c.nx(s) + 0.02, 2 * c.ny(s) + 0.02, w_subj=6.5, w_busy=0.4, spread=3.5)
+        if p:
+            els.append({"type": "dot", "at": list(p), "size": s, "brush": "airbrush", "color": col})
+    if primary:
+        txt = c.text if c.text is not None else DEFAULT_TEXT["santa_cozy"]
+        if txt:
+            els += text_free(c, txt, "kid", "crayon", WHITE, 0.072, 0.42,
+                             bias=lambda x, y: 0.35 * abs(y - 0.22), extra={"width": 0.85, "halo": True})
+    return els
+
+
+def look_garland(c: Ctx, primary=True):
+    """Draped sketchy winter fairy-light string curving gently across the top margin, hung with
+    soft glowing pastel crayon bulbs & tiny stars, plus sparse snowflakes and warm caption."""
+    rng = c.rng
+    face_top = min((f[1] for f in c.faces), default=0.30)
+    y_edge = float(np.clip(min(0.045, face_top * 0.28), 0.025, 0.055))
+    y_sag = float(np.clip(min(0.115, face_top * 0.62), y_edge + 0.035, 0.135))
+    bulbs = ["#fff08a", "#f59ab5", "#7fb6f0", "#69d67c", "#fff08a", "#f59ab5", "#7fb6f0"]
+    els = [{"type": "garland", "y0": y_edge, "sag": y_sag - y_edge, "colors": bulbs,
+            "brush": "sketch", "color": WHITE, "width": 1.4, "opacity": 0.92}]
+    c.occupy([0.0, 0.0, 1.0, y_sag + 0.045], grow=0.0)
+    for _ in range(2):
+        s = rng.uniform(0.030, 0.042)
+        p = c.find_spot(2 * c.nx(s), 2 * c.ny(s), w_subj=8.5, w_busy=0.5, spread=3.0)
+        if p:
+            els.append({"type": "snowflake", "at": list(p), "size": s, "brush": "fluffy", "color": WHITE, "width": 0.72})
+    for _ in range(4):
+        s = rng.uniform(0.014, 0.022)
+        p = c.find_spot(2 * c.nx(s), 2 * c.ny(s), w_subj=7.0, w_busy=0.5, spread=3.5)
+        if p:
+            els.append({"type": "sparkle", "at": list(p), "size": s, "brush": "glow", "color": "#fff2a8",
+                        "opacity": 0.85, "rot": float(rng.uniform(-15, 15))})
+    if primary:
+        txt = c.text if c.text is not None else DEFAULT_TEXT["garland"]
+        if txt:
+            els += text_free(c, txt, "kid", "crayon", WHITE, 0.068, 0.44,
+                             region=(0.0, y_sag + 0.04, 1.0, 1.0),
+                             bias=lambda x, y: 0.35 * (1 - y), extra={"width": 0.85, "halo": True})
+    return els
+
+
+def look_polaroid_doodle(c: Ctx, primary=True):
+    """Loose hand-drawn white sketchy diary border hugging the outer margin, leaving 85% center
+    clean, tucked with 1 small blue crayon Christmas tree in a clean corner & handwritten caption."""
+    rng = c.rng
+    els = [{"type": "frame", "box": [0.032, 0.032, 0.968, 0.968], "brush": "fluffy", "color": WHITE,
+            "width": 1.15, "wobble": 0.55, "opacity": 0.92}]
+    # tiny glowing yellow stars perched near two opposite corners
+    for cx_p, cy_p in ((0.065, 0.065), (0.935, 0.065)):
+        if not c.hits_face([cx_p - 0.04, cy_p - 0.04, cx_p + 0.04, cy_p + 0.04]):
+            els.append({"type": "star", "at": [cx_p, cy_p], "size": 0.022, "brush": "glow", "color": "#fff099",
+                        "opts": {"filled": True}, "rot": float(rng.uniform(-20, 20))})
+            c.occupy([cx_p - 0.04, cy_p - 0.04, cx_p + 0.04, cy_p + 0.04])
+    # 1 small crayon Christmas tree tucked into whichever lower corner is emptier
+    s_tree = 0.088
+    p_tree = c.find_spot(2 * c.nx(s_tree), 2 * c.ny(s_tree), region=(0.05, 0.65, 0.95, 0.95),
+                         w_subj=8.0, w_busy=0.6, bias=lambda x, y: -0.6 * abs(x - 0.5) + 0.3 * (1 - y))
+    if p_tree:
+        els.append({"type": "tree", "at": list(p_tree), "size": s_tree, "brush": "crayon",
+                    "color": "#5b8fd9", "accent": "#f6df6b", "accent2": WHITE, "opts": {"star": True}})
+    for _ in range(3):
+        s = rng.uniform(0.012, 0.018)
+        p = c.find_spot(2 * c.nx(s), 2 * c.ny(s), region=(0.06, 0.06, 0.94, 0.94),
+                        w_subj=7.5, w_busy=0.5, spread=3.5)
+        if p:
+            els.append({"type": "sparkle", "at": list(p), "size": s, "brush": "marker", "color": WHITE,
+                        "glow": True, "opacity": 0.88})
+    if primary:
+        txt = c.text if c.text is not None else DEFAULT_TEXT["polaroid_doodle"]
+        if txt:
+            els += text_free(c, txt, "kid", "crayon", WHITE, 0.066, 0.42, region=(0.06, 0.06, 0.94, 0.94),
+                             bias=lambda x, y: 0.3 * y, extra={"width": 0.85, "halo": True})
+    return els
+
+
+def look_ribbon_bow(c: Ctx, primary=True):
+    """Playful naive hand-drawn Christmas ribbon bows in pastel red & cream-white placed in clean
+    margins (strictly off clothes/faces), accented with tiny sketchy hearts, sparkles, and text."""
+    rng = c.rng
+    els = []
+    bow_specs = [("#e85d75", 0.056), (WHITE, 0.048)]
+    for col, sz in bow_specs:
+        p, cost = c.find_spot(2.2 * c.nx(sz), 2.2 * c.ny(sz), region=(0.04, 0.04, 0.96, 0.60),
+                              w_subj=16.0, w_busy=0.5, spread=3.2, return_cost=True)
+        if p and cost < 3.5:
+            els.append({"type": "bow", "at": list(p), "size": sz, "brush": "fluffy", "color": col,
+                        "width": 0.80, "rot": float(rng.uniform(-16, 16))})
+    for _ in range(2):
+        s = rng.uniform(0.018, 0.025)
+        p, cost = c.find_spot(2 * c.nx(s), 2 * c.ny(s), w_subj=14.0, w_busy=0.5, spread=3.5, return_cost=True)
+        if p and cost < 3.5:
+            els.append({"type": "heart", "at": list(p), "size": s, "brush": "sketch", "color": WHITE,
+                        "width": 1.5, "rot": float(rng.uniform(-18, 18))})
+    for _ in range(4):
+        s = rng.uniform(0.014, 0.022)
+        p = c.find_spot(2 * c.nx(s), 2 * c.ny(s), w_subj=10.0, w_busy=0.5, spread=3.5)
+        if p:
+            els.append({"type": "sparkle", "at": list(p), "size": s, "brush": "glow", "color": "#fff2b2",
+                        "opacity": 0.9})
+    for col in ("#f59ab5", "#fff099", WHITE):
+        s = rng.uniform(0.009, 0.013)
+        p = c.find_spot(2 * c.nx(s), 2 * c.ny(s), w_subj=10.0, w_busy=0.4, spread=4.0)
+        if p:
+            els.append({"type": "dot", "at": list(p), "size": s, "brush": "airbrush", "color": col})
+    if primary:
+        txt = c.text if c.text is not None else DEFAULT_TEXT["ribbon_bow"]
+        if txt:
+            els += text_free(c, txt, "kid", "crayon", WHITE, 0.066, 0.38,
+                             bias=lambda x, y: 0.35 * y, extra={"width": 0.85, "halo": True})
+    return els
+
+
+def look_snow_globe(c: Ctx, primary=True):
+    """Cloudy-white hand-drawn cotton snow-globe dome framing the subject cleanly above the head +
+    pastel crayon base, delicate drifting snow dots & crisp snowflakes inside, glowing stars outside."""
+    S, rng = c.S, c.rng
+    cx_s = (S[0] + S[2]) / 2
+    sw, sh = S[2] - S[0], S[3] - S[1]
+    # Arch the dome cleanly ABOVE the subject's head/ears
+    y0 = float(np.clip(S[1] - 0.075, 0.02, 0.16))
+    h_box = float(np.clip(max(sh * 1.05, 0.84), 0.72, 0.96 - y0))
+    w_box = float(np.clip(max(sw * 1.18, h_box * c.H / c.W * 0.82), 0.76, 0.94))
+    x0 = float(np.clip(cx_s - w_box / 2, 0.03, 0.97 - w_box))
+    gb = [x0, y0, x0 + w_box, y0 + h_box]
+    els = [{"type": "snow_globe", "box": gb, "brush": "cotton", "color": WHITE, "accent": "#6aa8ee",
+            "width": 1.15, "wobble": 0.45, "opacity": 0.92}]
+    # delicate snow dots near the inner dome rim (strictly avoiding faces & ears)
+    for _ in range(9):
+        ang = rng.uniform(math.pi * 0.85, math.pi * 2.15)
+        rad = rng.uniform(0.35, 0.42)
+        px = gb[0] + (0.50 + rad * math.cos(ang)) * w_box
+        py = gb[1] + (0.45 + rad * math.sin(ang)) * h_box
+        s = rng.uniform(0.006, 0.011)
+        if 0.02 < px < 0.98 and 0.02 < py < 0.98 and not c.hits_face([px - c.nx(s), py - c.ny(s), px + c.nx(s), py + c.ny(s)], 0.04):
+            els.append({"type": "dot", "at": [px, py], "size": s, "brush": "cotton", "color": WHITE, "opacity": 0.9})
+    for _ in range(2):
+        s = rng.uniform(0.028, 0.036)
+        p = c.find_spot(2 * c.nx(s), 2 * c.ny(s), region=(gb[0] + 0.08 * w_box, gb[1] + 0.08 * h_box,
+                                                          gb[2] - 0.08 * w_box, gb[1] + 0.74 * h_box),
+                        w_subj=11.0, w_busy=0.5, spread=3.0)
+        if p:
+            els.append({"type": "snowflake", "at": list(p), "size": s, "brush": "fluffy", "color": WHITE, "width": 0.70})
+    for cx_st, cy_st in ((0.08, 0.07), (0.92, 0.08)):
+        if not c.hits_face([cx_st - 0.04, cy_st - 0.04, cx_st + 0.04, cy_st + 0.04]):
+            els.append({"type": "star", "at": [cx_st, cy_st], "size": 0.024, "brush": "glow", "color": "#fff099",
+                        "opts": {"filled": True}, "rot": float(rng.uniform(-18, 18))})
+    if primary:
+        txt = c.text if c.text is not None else DEFAULT_TEXT["snow_globe"]
+        if txt:
+            t_single = txt.replace("\n", " ")
+            fk = pick_font(t_single, "kid")
+            size, wn, hn = c.text_block(t_single, fk, 0.048, w_box * 0.48)
+            els.append({"type": "text", "text": t_single, "at": [gb[0] + 0.50 * w_box, gb[1] + 0.895 * h_box],
+                        "size": size, "font": fk, "brush": "crayon", "color": "#5b9be6",
+                        "rot": 0.0, "width": 0.9, "halo": True})
+    return els
+
+
+def look_candy_frame(c: Ctx, primary=True):
+    """Balanced diagonal Christmas holiday-card composition: a fluffy striped candy cane in one
+    clean corner + a tiny crayon gift box (or snowman) in the opposite corner, sparse stars & caption."""
+    rng = c.rng
+    els = []
+    # Find the cleanest upper corner for candy cane
+    s_cane = 0.066
+    p_cane = c.find_spot(2.2 * c.nx(s_cane), 2.2 * c.ny(s_cane), region=(0.04, 0.04, 0.96, 0.45),
+                         w_subj=12.0, w_busy=0.6, bias=lambda x, y: -0.5 * abs(x - 0.5) + 0.4 * y)
+    if p_cane:
+        els.append({"type": "candy_cane", "at": list(p_cane), "size": s_cane, "brush": "crayon",
+                    "color": "#e84855", "accent": WHITE, "rot": float(rng.uniform(-20, 20)), "width": 1.05})
+    # Opposite horizontal side in lower half for a cute wobbly gift box or snowman
+    opp_reg = (0.50, 0.55, 0.96, 0.95) if (p_cane and p_cane[0] < 0.5) else (0.04, 0.55, 0.50, 0.95)
+    s_bot = 0.064
+    p_bot = c.find_spot(2.2 * c.nx(s_bot), 2.2 * c.ny(s_bot), region=opp_reg,
+                        w_subj=12.0, w_busy=0.6, bias=lambda x, y: 0.4 * (1 - y))
+    if p_bot:
+        if rng.random() < 0.55:
+            els.append({"type": "gift", "at": list(p_bot), "size": s_bot, "brush": "crayon",
+                        "color": "#e8545e", "accent": "#f6d55c", "rot": float(rng.uniform(-12, 12)), "width": 1.05})
+        else:
+            els.append({"type": "snowman", "at": list(p_bot), "size": s_bot, "brush": "cotton",
+                        "color": WHITE, "accent": "#f08a24", "accent2": "#e8424f",
+                        "rot": float(rng.uniform(-10, 10)), "width": 0.95})
+    for col in ("#5b9be6", "#45bf55"):
+        s = rng.uniform(0.028, 0.038)
+        p = c.find_spot(2 * c.nx(s), 2 * c.ny(s), w_subj=10.0, w_busy=0.5, spread=3.2)
+        if p:
+            els.append({"type": "snowflake", "at": list(p), "size": s, "brush": "crayon", "color": col, "width": 0.85})
+    for col in ("#f6df6b", "#f59ab5", "#69d67c", "#7fb6f0"):
+        s = rng.uniform(0.010, 0.015)
+        p = c.find_spot(2 * c.nx(s), 2 * c.ny(s), w_subj=9.0, w_busy=0.4, spread=4.0)
+        if p:
+            els.append({"type": "dot", "at": list(p), "size": s, "brush": "airbrush", "color": col})
+    if primary:
+        txt = c.text if c.text is not None else DEFAULT_TEXT["candy_frame"]
+        if txt:
+            els += text_free(c, txt, "kid", "crayon", "#e8545e", 0.068, 0.40,
+                             bias=lambda x, y: 0.3 * y, extra={"width": 0.9, "halo": True})
+    return els
+
+
 LOOKS = {"rings": look_rings, "human_tree": look_human_tree, "mitten": look_mitten, "notes": look_notes,
-         "snowfall": look_snowfall, "confetti": look_confetti, "poem": look_poem, "starry": look_starry}
+         "snowfall": look_snowfall, "confetti": look_confetti, "poem": look_poem, "starry": look_starry,
+         "santa_cozy": look_santa_cozy, "garland": look_garland,
+         "polaroid_doodle": look_polaroid_doodle, "ribbon_bow": look_ribbon_bow,
+         "snow_globe": look_snow_globe, "candy_frame": look_candy_frame}
 
 
 def auto_look(c: Ctx, rgb: np.ndarray | None = None):
@@ -861,6 +1159,37 @@ def render_element(P: dk.Painter, el: dict, rng, subject_mask=None):
                    "brush": nt.get("brush", "crayon"), "color": nt.get("color", WHITE), "rot": nt.get("rot", 0)}
             render_element(P, sub, rng)
 
+    elif typ == "garland":
+        y0 = el.get("y0", 0.04) * H
+        sag = el.get("sag", 0.07) * H
+        xs = np.linspace(-0.02 * W, 1.02 * W, 140)
+        u_t = xs / W
+        # gentle twin-swag hand-drawn catenary string across the top edge
+        ys = y0 + sag * (0.65 * np.sin(np.pi * np.clip(u_t, 0, 1)) + 0.35 * np.abs(np.sin(2 * np.pi * u_t)))
+        curve = np.stack([xs, ys], 1)
+        g = dk.Geo()
+        g.path(curve)
+        P.draw_geo(g, colors, brush, t, rng, W, wob=wob * 0.6, opacity=op)
+        bcols = el.get("colors", ["#fff08a", "#f59ab5", "#7fb6f0", "#69d67c"])
+        n_b = len(bcols)
+        for i, col in enumerate(bcols):
+            tx = (i + 0.65) / (n_b + 0.3)
+            idx = int(np.clip(tx * (len(curve) - 1), 2, len(curve) - 3))
+            px_, py_ = curve[idx]
+            drop = rng.uniform(0.018, 0.036) * u
+            # tiny hanging stem
+            gs = dk.Geo()
+            gs.path([(px_, py_), (px_ + rng.normal(0, 2.0), py_ + drop)])
+            P.draw_geo(gs, colors, "sketch", t * 0.75, rng, drop, wob=0.5, opacity=op * 0.85)
+            # alternate soft glowing bulbs and tiny 5-point stars
+            if i % 3 == 1:
+                sub = {"type": "star", "at": [px_ / W, (py_ + drop + 0.012 * u) / H], "size": rng.uniform(0.020, 0.026),
+                       "brush": "glow", "color": col, "opts": {"filled": True}, "rot": float(rng.uniform(-18, 18))}
+            else:
+                sub = {"type": "dot", "at": [px_ / W, (py_ + drop + 0.008 * u) / H], "size": rng.uniform(0.014, 0.019),
+                       "brush": "glow", "color": col, "opacity": 0.95}
+            render_element(P, sub, rng)
+
     elif typ == "bokeh":
         n = int(el.get("count", 120))
         smin, smax = el.get("size", [0.003, 0.045])
@@ -961,14 +1290,22 @@ def save_grid(rgb, path):
     im.save(path, quality=90)
 
 
-def build(rgb, spec, seed):
+def build(rgb, spec, seed, subject_mask=None):
     rng = np.random.default_rng(seed)
     faces = parse_boxes(spec["faces"]) if "faces" in spec else detect_faces(rgb)
     subjects = parse_boxes(spec.get("subjects")) or faces_to_subjects(faces)
     text = spec.get("text")
     if isinstance(text, str):
         text = text.replace("\\n", "\n")
-    ctx = Ctx(rgb, subjects, faces, rng, text)
+    looks_req = spec.get("look")
+    if isinstance(looks_req, str):
+        looks_preview = [x.strip() for x in looks_req.split(",") if x.strip()]
+    else:
+        looks_preview = list(looks_req or [])
+    if subject_mask is None and subjects and any(lk in ("rings", "human_tree", "auto") for lk in looks_preview):
+        import segment
+        subject_mask = segment.subject_mask(rgb, subjects)
+    ctx = Ctx(rgb, subjects, faces, rng, text, mask=subject_mask)
     if spec.get("anchor"):
         ctx.anchor = spec["anchor"]
     looks = spec.get("look")
@@ -980,8 +1317,8 @@ def build(rgb, spec, seed):
     if len(looks) > 1:
         print(f"warning: combining looks ({','.join(looks)}) often looks overcrowded; "
               "prefer ONE single look matching one reference image", file=sys.stderr)
-    if spec.get("hats") and any(lk in ("mitten", "human_tree") for lk in looks):
-        print("warning: combining Santa hats with mitten/human_tree usually causes overlap",
+    if spec.get("hats") and any(lk in ("mitten", "human_tree", "santa_cozy") for lk in looks):
+        print("warning: combining --hats with mitten/human_tree/santa_cozy usually causes overlap",
               file=sys.stderr)
     els = []
     # explicit elements claim their space first so auto items avoid them
@@ -1035,7 +1372,7 @@ def main():
     ap.add_argument("input")
     ap.add_argument("-o", "--output")
     ap.add_argument("--spec", help="spec JSON (or a previous OUT.spec.json to re-render)")
-    ap.add_argument("--look", help="ONE look: rings|human_tree|mitten|notes|snowfall|confetti|poem|starry|auto")
+    ap.add_argument("--look", help="ONE look: rings|human_tree|santa_cozy|garland|polaroid_doodle|ribbon_bow|snow_globe|candy_frame|mitten|notes|snowfall|confetti|poem|starry|auto")
     ap.add_argument("--subjects", help='normalised boxes "x0,y0,x1,y1;x0,y0,x1,y1"')
     ap.add_argument("--anchor", help='normalised "x,y" origin for notes trail (raised hand / mouth)')
     ap.add_argument("--hats", help="head boxes to put Santa hats on, same format")
@@ -1082,8 +1419,21 @@ def main():
     ext = ext or ".png"
     for v in range(a.variants):
         seed = base_seed + v * 101
-        resolved = spec if resolved_input else build(rgb, spec, seed)
-        out = render(rgb, resolved, mask)
+        if resolved_input:
+            resolved = spec
+            run_mask = mask
+        else:
+            run_mask = mask
+            looks_req = spec.get("look")
+            l_list = [x.strip() for x in looks_req.split(",")] if isinstance(looks_req, str) else list(looks_req or [])
+            if run_mask is None and any(lk in ("rings", "human_tree", "auto") for lk in l_list):
+                faces_tmp = parse_boxes(spec["faces"]) if "faces" in spec else detect_faces(rgb)
+                subs_tmp = parse_boxes(spec.get("subjects")) or faces_to_subjects(faces_tmp)
+                if subs_tmp:
+                    import segment
+                    run_mask = segment.subject_mask(rgb, subs_tmp)
+            resolved = build(rgb, spec, seed, subject_mask=run_mask)
+        out = render(rgb, resolved, run_mask)
         path = a.output if a.variants == 1 else f"{root}_{v + 1}{ext}"
         Image.fromarray(out).save(path, quality=95)
         sp = None

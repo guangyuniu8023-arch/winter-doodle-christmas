@@ -469,6 +469,41 @@ def sh_curl(g, rng, **_):
     g.path(catmull(pts, n=12))
 
 
+def sh_bow(g, rng, **_):
+    """Airy, dainty hand-drawn ribbon bow with wide graceful wings, tiny knot, and flowing tails."""
+    l_loop = catmull([(0.0, -0.02), (-0.42, -0.44), (-1.05, -0.34), (-1.02, 0.14), (-0.42, 0.18), (0.0, 0.02)], n=14)
+    r_loop = catmull([(0.0, -0.02), (0.42, -0.42), (1.05, -0.30), (1.00, 0.16), (0.42, 0.18), (0.0, 0.02)], n=14)
+    g.path(l_loop)
+    g.path(r_loop)
+    g.path(arc(0.0, 0.0, 0.12, 0.11, 0, 2 * math.pi + 0.3, 22))
+    l_tail = catmull([(-0.06, 0.08), (-0.28, 0.44), (-0.64, 0.86), (-0.82, 0.98)], n=10)
+    r_tail = catmull([(0.06, 0.08), (0.30, 0.46), (0.60, 0.84), (0.82, 0.96)], n=10)
+    g.path(l_tail)
+    g.path(r_tail)
+
+
+def sh_frame(g, rng, **_):
+    """Box shape in [0,1]^2: loose hand-drawn sketchy diary border hugging outer edges."""
+    g.path([(-0.01, 0.01), (0.5, 0.005), (1.01, 0.012)])
+    g.path([(0.992, -0.01), (0.996, 0.5), (0.99, 1.01)])
+    g.path([(1.01, 0.99), (0.5, 0.995), (-0.01, 0.988)])
+    g.path([(0.008, 1.01), (0.004, 0.5), (0.01, -0.01)])
+
+
+def sh_snow_globe(g, rng, **_):
+    """Box shape in [0,1]^2: hand-drawn cloudy-white circular snow-globe dome connected seamlessly
+    to a cute crayon trapezoidal base."""
+    # Starts at left base corner (0.24, 0.81), sweeps clockwise over top (0.50, 0.02) to right base (0.76, 0.81)
+    dome = arc(0.50, 0.45, 0.46, 0.43, math.pi * 0.69, math.pi * 2.31, 130)
+    g.path(dome)
+    # subtle curved glass highlight arc on upper-left inner dome
+    shine = arc(0.50, 0.45, 0.39, 0.36, math.pi * 1.12, math.pi * 1.38, 28)
+    g.path(shine, brush="sketch", width=0.9)
+    # trapezoidal hand-drawn base connecting seamlessly to the dome endpoints
+    base = [(0.24, 0.81), (0.76, 0.81), (0.84, 0.97), (0.16, 0.97), (0.24, 0.81)]
+    g.path(base, role="accent", brush="crayon", width=1.3, poly=True)
+
+
 SHAPES = {
     "star": sh_star, "star5": sh_star,
     "star6": lambda g, rng, **k: sh_star(g, rng, points=6, inner=0.5, **{**k, "filled": k.get("filled", True)}),
@@ -477,9 +512,9 @@ SHAPES = {
     "note": sh_note, "notes2": sh_notes2, "clef": sh_clef,
     "tree": sh_tree, "gift": sh_gift, "candy_cane": sh_candy_cane, "bell": sh_bell, "stocking": sh_stocking,
     "snowman": sh_snowman, "santa_hat": sh_santa_hat, "ornament": sh_ornament, "zigzag": sh_zigzag,
-    "curl": sh_curl,
+    "curl": sh_curl, "bow": sh_bow,
 }
-BOX_SHAPES = {"house": sh_house, "mitten": sh_mitten}
+BOX_SHAPES = {"house": sh_house, "mitten": sh_mitten, "frame": sh_frame, "snow_globe": sh_snow_globe}
 
 
 # ----------------------------------------------------------------------------

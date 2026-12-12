@@ -47,6 +47,12 @@ def main():
     jobs = {
         "rings": ["--look", "rings", "--extras", "gift"],
         "human_tree": ["--look", "human_tree"],
+        "santa_cozy": ["--look", "santa_cozy"],
+        "garland": ["--look", "garland"],
+        "polaroid": ["--look", "polaroid_doodle"],
+        "ribbon_bow": ["--look", "ribbon_bow"],
+        "snow_globe": ["--look", "snow_globe"],
+        "candy_frame": ["--look", "candy_frame"],
         "mitten": ["--look", "mitten"],
         "notes": ["--look", "notes", "--text", "送给我身处冬天的朋友"],
         "snowfall": ["--look", "snowfall", "--text", "初雪"],
