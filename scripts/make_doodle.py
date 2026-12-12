@@ -357,7 +357,7 @@ def look_rings(c: Ctx, primary=True):
         side = -1 if k % 2 == 0 else 1
         els.append({"type": "snowflake", "at": [r["cx"] + side * r["rx"] * rng.uniform(0.6, 0.9),
                                                 r["y"] - r["ry"] * 0.3],
-                    "size": rng.uniform(0.04, 0.05), "brush": "cotton", "color": WHITE, "width": 1.0})
+                    "size": rng.uniform(0.036, 0.046), "brush": "fluffy", "color": WHITE, "width": 0.72})
     if primary:
         txt = c.text if c.text is not None else DEFAULT_TEXT["rings"]
         if txt:
@@ -613,7 +613,7 @@ def look_human_tree(c: Ctx, primary=True):
         side = -1 if k % 2 == 0 else 1
         els.append({"type": "snowflake", "at": [r["cx"] + side * r["rx"] * rng.uniform(0.55, 0.88),
                                                 r["y"] - r["ry"] * 0.2],
-                    "size": rng.uniform(0.036, 0.046), "brush": "cotton", "color": WHITE, "width": 1.0})
+                    "size": rng.uniform(0.034, 0.044), "brush": "fluffy", "color": WHITE, "width": 0.72})
     dot_cols = [RED, YELLOW, PINK, BLUE]
     for k in range(min(4, n)):
         r = rings[(k + 1) % n]
@@ -871,7 +871,10 @@ def render_element(P: dk.Painter, el: dict, rng, subject_mask=None):
             r = math.exp(rng.uniform(math.log(smin), math.log(smax))) * u
             x = rng.uniform(reg[0], reg[2]) * W
             y = rng.uniform(reg[1], reg[3]) * H
-            if r > 0.01 * u and any(f[0] * W - r < x < f[2] * W + r and f[1] * H - r < y < f[3] * H + r for f in avoid):
+            pad_f = 0.025 * u
+            if r > 0.007 * u and any(
+                    f[0] * W - r - pad_f < x < f[2] * W + r + pad_f and f[1] * H - r - pad_f < y < f[3] * H + r + pad_f
+                    for f in avoid):
                 continue
             big = r / (smax * u)
             sig = r * rng.uniform(0.08, 0.25 + 0.5 * big)
@@ -1061,7 +1064,7 @@ def main():
         ap.error("-o/--output is required")
     spec = {}
     if a.spec:
-        with open(a.spec, encoding="utf-8") as f:
+        with open(a.spec, encoding="utf-8-sig") as f:
             spec = json.load(f)
     for k in ("look", "subjects", "hats", "text", "extras", "grade"):
         v = getattr(a, k)
