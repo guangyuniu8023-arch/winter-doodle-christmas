@@ -98,14 +98,21 @@ of the photo completely untouched**. Follow these rules strictly:
 
 ## Workflow (default: image model + original restoration)
 
-1. **Inspect the photo.** Open it and note:
-   - framing (close-up/half-body vs. full-body with open background),
+1. **Inspect the photo(s).** Open **every** uploaded photo before making any plan and note for each:
+   - framing (tight close-up vs. medium half-body vs. full-body with open background),
    - subject positions and faces,
    - where clean empty space sits (sky, snow, plain wall),
    - lighting/mood (bright snowy outdoor vs. warm indoor vs. night/flash).
-2. **Pick ONE look** from the table above (strictly honour the close-up vs. full-body rule). If the
-   user named a reference ("像第三张那样" → `rings`) or requested specific Christmas motifs ("加个圣诞帽"),
-   follow their request while keeping everything else sparse.
+2. **Assign ONE distinct template per photo** (from the table above, strictly honouring the close-up vs.
+   full-body rule):
+   - **If multiple photos were uploaded:** first lay out a non-repeating assignment across the whole batch
+     so **no two photos share the same template, main motif, or handwritten phrase** (up to 8 photos):
+     1. Find the best **full-body or medium-shot** upright photo(s) with side breathing room and assign
+        **`rings`** first (and **`human_tree`** to a second suitable full-body/medium upright shot if present).
+     2. Match each remaining photo to its best **unused** template (`snowfall`, `confetti`, `starry`,
+        `notes`, `poem`, `mitten`).
+   - **If a single photo was uploaded:** prefer `rings` or `human_tree` for upright full-body/medium shots
+     with side space; otherwise match the framing. Follow any template or core extra the user explicitly names.
 3. **Choose short handwritten text** (if the look uses text):
    - Use user-supplied text verbatim.
    - Otherwise write a warm, playful short English phrase (2–8 words): e.g. `Have fun, be silly & keep warm`,
