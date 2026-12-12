@@ -10,11 +10,12 @@ The 7 references in `assets/style-refs/` share one unmistakable dual visual lang
    — framing them, wrapping round them in 3D, rising from their hands or mouths, or floating in open
    sky — and never cover faces.
 
-When an input photo is already suitable (Track A), keep the original photograph intact and copy ONLY
-the doodle layer. When an input photo is unsuitable for direct overlay — such as an ID/passport
-photo, tight headshot (大头照), or sterile formal shot (Track B) — Step B1 recreates the **photography
-layer** in this exact 35mm winter film aesthetic around the user's true face/identity, and Step B2
-adds the **doodle layer** on top and restores the clean photoshoot base.
+When an input photo is already suitable (Track A), keep the original photograph 100% untouched and
+render the doodle layer deterministically with `scripts/make_doodle.py` (ZERO image-model calls).
+When an input photo is unsuitable for direct overlay — such as an ID/passport photo, tight headshot
+(大头照), or sterile formal shot (Track B) — Step B1 uses the image model ONLY to generate the
+clean **photography layer** in this exact 35mm winter film aesthetic around the user's true
+face/identity, and Step B2 renders the **doodle layer** deterministically via `scripts/make_doodle.py`.
 
 | # | file | photography & framing DNA | doodle composition | brushes | palette |
 |---|---|---|---|---|---|

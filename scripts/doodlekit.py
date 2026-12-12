@@ -712,14 +712,15 @@ def stylize(core: np.ndarray, brush: str, t: float, rng, glow=None):
     """core: float32 coverage [0,1] at 1x.  Returns (alpha, glow_alpha)."""
     core = np.clip(core, 0, 1).astype(np.float32)
     zero = None
-    if brush == "fluffy":   # thin airy core + crisp fuzzy bristles ("毛躁感") + soft coloured halo (ref 3)
+    if brush == "fluffy":   # thin airy core + crisp fuzzy bristles ("毛躁感") + soft coloured outer glow (ref 3)
         g = _grain(core.shape, rng, 0.6)
-        body = cv2.GaussianBlur(core, (0, 0), 0.45) * (0.66 + 0.22 * g)
-        fur = np.clip(_fur2x(core, max(2.8, t * 1.9), rng, per=5, spread=0.95, val=(0.45, 1.0)), 0, 1)
-        fur = cv2.GaussianBlur(fur, (0, 0), 0.25)
-        halo = cv2.GaussianBlur(core, (0, 0), max(1.6, t * 1.8)) * 0.34
-        alpha = np.clip(np.maximum(np.maximum(body, fur * 0.92), halo), 0, 1)
-        return alpha, None
+        body = cv2.GaussianBlur(core, (0, 0), 0.45) * (0.64 + 0.24 * g)
+        fur = np.clip(_fur2x(core, max(3.0, t * 2.05), rng, per=5, spread=0.95, val=(0.45, 1.0)), 0, 1)
+        fur = cv2.GaussianBlur(fur, (0, 0), 0.28)
+        halo = cv2.GaussianBlur(core, (0, 0), max(1.8, t * 2.0)) * 0.36
+        alpha = np.clip(np.maximum(np.maximum(body, fur * 0.94), halo), 0, 1)
+        gl = cv2.GaussianBlur(core, (0, 0), max(2.0, t * 2.4)) * 0.42
+        return alpha, gl
     if brush == "cotton":   # cloudy soft white line with a misty glow (mitten outline, snowflakes)
         g = _grain(core.shape, rng, 0.9)
         d = cv2.GaussianBlur(core, (0, 0), max(0.8, t * 0.5))

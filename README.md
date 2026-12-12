@@ -1,39 +1,43 @@
 # winter-doodle-christmas
 
-给任意照片打造与 `assets/style-refs/` 参考图系列一致的**冬日 / 圣诞手绘涂鸦照片**（毛绒笔、棉花笔、蜡笔、白色马克笔、柔光），并具备**智能看图分诊双轨流程**，适配全身照、日常照、大头照、证件照及多图混合批次。
+给任意照片打造与 `assets/style-refs/` 参考图系列一致的**冬日 / 圣诞手绘涂鸦照片**（毛绒笔、棉花笔、蜡笔、白色马克笔、柔光），采用**纯代码优先的稳态双轨架构（Code-First Hybrid）**，彻底告别生图模型画涂鸦不稳定、拼错字母、毁脸和额度受限问题。
 
-**核心双轨与环境自适应流程（先看图分诊 → 分轨执行 → 自动适配平台能力）**：
-1. **先做图像适配度与构图判断**：
-   - **轨道 A（原图直涂）**：适合自然生活照、旅拍、街拍、雪景、暖光室内/咖啡馆、情侣、宠物等照片。其中**全身单人照、能看到腿的半身单人照优先使用 `rings`（彩色毛绒圆环）和 `human_tree`（人形圣诞树）**。本地 Python 环境会运行 `scripts/restore_original.py` 将非涂鸦像素及**所有人脸**像素级还原回原图。
-   - **轨道 B（参考图氛围写真重绘 + 圣诞涂鸦，自动适配一步 / 两步）**：针对不适合直接叠涂鸦的照片（如**证件照、大头照、过于正式的商务/办公照或完全无法营造圣诞冬日氛围的照片**）：
-     - **移动端 / 按次确认扣费 / 无本地 Python 平台（如 Seedream 等 AI 创作 App）**：自动采用**一步直出**（1 次调用直接生成保留本人真实五官的 35mm 雪景胶片写真 + 单风格涂鸦），省一半星光且不漏中间底图；
-     - **本地 Shell + Python 环境**：自动采用**两步法**（Step B1 生成纯净无涂鸦写真底图 → Step B2 叠涂鸦并用 `scripts/restore_original.py` 锁死写真底图与人脸）。
-2. **多图一次生成逻辑**：保持 **1 张输入图 = 严格 1 张最终成品图（N 张输入 = N 张独立成品，绝不拼成网格图）**，支持 A/B 轨道混合批次。当生图工具支持**原生单次多图 / 组图批量调用**时，**优先将全部 `N` 张任务打包进 1 次工具调用一次出全图**（避免按次确认平台拦截第 2～N 张）；不支持单次多图参数时再降级为并行多调用。遵循**「效果好优先于凑不重样」**原则，在真正契合画面的风格中尽量不重样、文案全不重复。
+**核心双轨流程（先看图分诊 → 纯代码确定性画涂鸦）**：
+1. **轨道 A（适合直涂的生活/街拍/雪景/暖光人像/情侣/宠物照）→ 100% 纯 Python 确定性渲染（0 次生图模型调用！）**：
+   - **全身单人照、能看到腿的半身单人照优先使用 `rings`（彩色毛绒圆环）和 `human_tree`（人形圣诞树）**；
+   - 直接调用 `scripts/make_doodle.py`（内置 8 种真实毛绒/蜡笔/柔光笔刷、`u2netp.onnx` 自动人物抠图实现 3D 前后绕身遮挡、YuNet 人脸避让、10 套中英文手写字体弹性抖动渲染）；
+   - **原图与人脸 100% 无损、中英文零错字、0 星光成本、多张图几秒钟一次性全部独立出齐**，且支持改 `/tmp/*.spec.json` 秒级精调单个元素位置。
+2. **轨道 B（不适合直涂的照片：证件照 / 大头照 / 过于正式或无冬日氛围照）→ 纯净雪景写真 + 纯代码叠涂鸦**：
+   - **Step B1**：生图模型**只负责生成 100% 纯净、无涂鸦无文字的 35mm 冬日雪景胶片写真底图**（保真本人五官 + 参考图同款冬装与留白构图，任务单一、稳定性大涨；多张轨道 B 图支持单次多图调用一次性出齐）；
+   - **Step B2**：直接用 `scripts/make_doodle.py` 在纯净写真底图上叠单风格圣诞涂鸦与手写字，确保涂鸦 100% 稳定、绝不毁脸、零错字。
+3. **多图逻辑**：保持 **1 张输入图 = 严格 1 张最终成品图（N 张输入 = N 张独立成品）**，支持 A/B 轨道混合批处理，遵循**「效果好优先于凑不重样」**原则，在契合画面的模板中尽量不重样、文案全不重复。
 
-![preview](assets/preview_ai_mode.jpg)
+![pure-code-preview](assets/preview_all.jpg)
 
 ## 8 种固定模板（每张图只选 1 种，严禁白名单外自由发挥）
 
-- **`rings` ⭐（彩色毛绒圆环绕身）** · **`human_tree` ⭐（人形圣诞树：上窄下宽毛绒彩线绕身 + 头顶柔光黄星 + 雪花彩点）**
-- `mitten`（棉花笔大手套框）· `notes`（上升音符）· `snowfall`（柔光光斑初雪）· `confetti`（抖动蜡笔短句 + 少量彩点）· `poem`（粉色毛绒词串 + 五线谱 + 圣诞树）· `starry`（柔光星星 + 细笔花体）
+- **`rings` ⭐（彩色毛绒圆环 3D 绕身）** · **`human_tree` ⭐（人形圣诞树：上窄下宽毛绒彩线绕身 + 头顶柔光黄星 + 雪花彩点）**
+- `mitten`（棉花笔大手套框）· `notes`（上升音符，支持 `--anchor "x,y"` 对准手/嘴）· `snowfall`（柔光光斑初雪）· `confetti`（抖动蜡笔短句 + 少量彩点）· `poem`（粉色毛绒词串 + 五线谱 + 圣诞树）· `starry`（柔光星星 + 细笔花体）
 
-> 小房子模板已移除；**全身单人照 / 能看到腿的半身单人照优先 `rings` 或 `human_tree`**；大头照 / 证件照等不适合直涂的照片自动走两步法氛围写真重绘；核心可选圣诞点缀仅限 4 个（`santa_hat`、`gift`、`candy_cane`、`snowman`）。
+> 小房子模板已移除；**全身单人照 / 能看到腿的半身单人照优先 `rings` 或 `human_tree`**；大头照 / 证件照自动走「纯净雪景写真 + 纯代码涂鸦」；核心可选圣诞点缀仅限 4 个（`santa_hat`、`gift`、`candy_cane`、`snowman`）。
 
 ## 脚本使用
 
 ```bash
 pip install -r requirements.txt  # pillow numpy opencv-python-headless scikit-image
 
-# 轨道 A 后处理：把涂鸦以外的像素和人脸还原回用户原图
-# （轨道 B Step B2 同样运行此脚本，但第 1 个参数传 Step B1 生成的纯净写真底图 /tmp/wdc_base.png）
-# 输出目录只写最终的 out.png；调试用的 mask.png 和 check.jpg 默认放进系统临时目录 /tmp/winter_doodle_debug/
-python3 scripts/restore_original.py photo.jpg /tmp/wdc_edit.png -o out.png \
-    --subjects "0.31,0.47,0.52,0.91;0.46,0.48,0.69,0.91"
+# 1. 可选：先导出 0~1 坐标网格到 /tmp，读取精确主体框 / 抬手坐标
+python3 scripts/make_doodle.py photo.jpg --grid /tmp/wdc_grid.jpg
 
-# 备用纯脚本模式（无生图模型，或需要给成品补精确中文/英文手写字时）
-python3 scripts/make_doodle.py photo.jpg -o out.png --look rings \
-    --subjects "0.31,0.47,0.52,0.91;0.46,0.48,0.69,0.91" \
-    --text "Have fun, be silly\n&\nkeep warm"
+# 2. 主流程：纯 Python 确定性渲染单风格冬日圣诞涂鸦（原图 100% 无损，0 生图抽卡）
+python3 scripts/make_doodle.py photo.jpg -o out.png --look human_tree \
+    --subjects "0.31,0.22,0.68,0.95" \
+    --text "Merry\nChristmas" \
+    --grade auto \
+    --spec-out /tmp/wdc_specs/photo.spec.json
+
+# 3. 如有细微位置需要调整，直接微调 /tmp/wdc_specs/photo.spec.json 后 <1 秒重绘
+python3 scripts/make_doodle.py photo.jpg --spec /tmp/wdc_specs/photo.spec.json -o out.png --no-spec
 ```
 
 详见 [SKILL.md](SKILL.md)、[references/ai-paint-mode.md](references/ai-paint-mode.md)、[references/style-guide.md](references/style-guide.md)、[references/spec-reference.md](references/spec-reference.md)。
@@ -41,15 +45,15 @@ python3 scripts/make_doodle.py photo.jpg -o out.png --look rings \
 
 ## 文件
 
-- `scripts/restore_original.py` – 后处理：对齐、去偏色、提取涂鸦掩膜（含浅底白笔检测）、还原原图/写真底图与人脸
-- `scripts/make_doodle.py` – 纯脚本渲染 / 补字备用工具
-- `scripts/doodlekit.py` – 本地笔刷引擎（8 种笔触、图形库、单线重画手写字）
-- `scripts/segment.py` & `scripts/u2netp.onnx` – 轻量主体抠图（Apache-2.0）
+- `scripts/make_doodle.py` – 主渲染引擎（8 套固定模板、坐标网格、3D 绕身遮挡、人脸避让、spec 秒级精调）
+- `scripts/doodlekit.py` – 本地笔刷引擎（8 种毛绒/棉花/蜡笔/柔光笔触、图形库、弹性手抖单线重画手写字）
+- `scripts/segment.py` & `scripts/u2netp.onnx` – 轻量主体抠图（Apache-2.0，支持 `onnxruntime` → `cv2.dnn` → `GrabCut` 自动降级）
 - `scripts/face_detection_yunet_2023mar.onnx` – OpenCV YuNet 人脸检测（MIT / Apache-2.0）
-- `scripts/selftest.py` – 全套冒烟测试（含原图还原验证）
-- `references/ai-paint-mode.md` – 轨道 A（原图直涂）与轨道 B（两步法雪景胶片氛围写真 + 涂鸦）完整提示词与 8 套分镜蓝图
+- `scripts/restore_original.py` – 备用原图还原脚本（仅在手动使用生图模型叠涂鸦时使用）
+- `scripts/selftest.py` – 全套冒烟测试
+- `references/ai-paint-mode.md` – 轨道 B 纯净 35mm 雪景氛围写真提示词与 8 套分镜蓝图（及无 Python 备用提示词）
 - `references/style-guide.md` – 7 张参考图的胶片摄影质感与涂鸦风格指南
-- `fonts/` – 手写字体（OFL / Apache，见 `fonts/licenses/`）
+- `fonts/` – 10 套中英文手写字体（OFL / Apache，见 `fonts/licenses/`）
 - `assets/style-refs/` – 7 张风格参考图
 
 ## 开源许可

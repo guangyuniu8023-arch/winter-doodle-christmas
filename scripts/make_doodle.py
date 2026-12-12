@@ -337,7 +337,7 @@ def look_rings(c: Ctx, primary=True):
     cx = (S[0] + S[2]) / 2
     for i, y in enumerate(np.linspace(ya, yb, n)):
         rcx = float(cx + rng.normal(0, 0.032) * sw)
-        rx = min(sw / 2 * rng.uniform(1.16, 1.44), rcx - 0.03, 0.97 - rcx)
+        rx = min(sw / 2 * rng.uniform(1.20, 1.48), rcx - 0.03, 0.97 - rcx)
         # confident smooth hand-drawn orbit: both left & right U-turns intact, gap hidden behind body,
         # gentle slight tilt and subtle asymmetry (like ref 3 — never wiggly spaghetti or CAD circles)
         rings.append({"y": float(y + rng.normal(0, 0.009)), "cx": rcx,
@@ -586,7 +586,7 @@ def look_human_tree(c: Ctx, primary=True):
     cx = (S[0] + S[2]) / 2
     for i, y in enumerate(np.linspace(ya, yb, n)):
         t_pos = i / max(1, n - 1)
-        taper = 0.86 + 0.68 * t_pos  # narrower near shoulders, wider near feet like a Christmas tree
+        taper = 0.88 + 0.72 * t_pos  # narrower near shoulders, wider near feet like a Christmas tree
         rcx = float(cx + rng.normal(0, 0.028) * sw)
         rx = min(sw / 2 * taper * rng.uniform(0.94, 1.08), rcx - 0.03, 0.97 - rcx)
         rings.append({"y": float(y + rng.normal(0, 0.008)), "cx": rcx,
@@ -634,13 +634,17 @@ LOOKS = {"rings": look_rings, "human_tree": look_human_tree, "mitten": look_mitt
 
 
 def auto_look(c: Ctx, rgb: np.ndarray | None = None):
-    """Pick ONE single look matching the framing (prefer rings / human_tree for upright subjects)."""
+    """Pick ONE single look matching the framing (prioritize rings / human_tree for solo full-body & legs-visible shots)."""
     S = c.S
     sw, sh = S[2] - S[0], S[3] - S[1]
     area = sw * sh
     sky = 1 - c.busy[: c.lh // 2].mean()
     n = len(c.subjects)
     face_area = max(((f[2] - f[0]) * (f[3] - f[1]) for f in c.faces), default=0.0)
+    # Solo upright full-body / legs-visible half-body priority -> human_tree or rings
+    is_solo_upright = (n == 1 and sh >= 0.48 and sw <= 0.58 and S[0] >= 0.08 and S[2] <= 0.92 and face_area <= 0.04)
+    if is_solo_upright:
+        return ["human_tree"] if S[1] >= 0.16 else ["rings"]
     is_closeup = face_area > 0.035 or sw > 0.55 or S[1] < 0.24 or area > 0.38
     if is_closeup:
         if sw < 0.62 and S[3] > 0.8 and c.faces and max(f[3] for f in c.faces) < 0.62:
@@ -1030,6 +1034,7 @@ def main():
     ap.add_argument("--spec", help="spec JSON (or a previous OUT.spec.json to re-render)")
     ap.add_argument("--look", help="ONE look: rings|human_tree|mitten|notes|snowfall|confetti|poem|starry|auto")
     ap.add_argument("--subjects", help='normalised boxes "x0,y0,x1,y1;x0,y0,x1,y1"')
+    ap.add_argument("--anchor", help='normalised "x,y" origin for notes trail (raised hand / mouth)')
     ap.add_argument("--hats", help="head boxes to put Santa hats on, same format")
     ap.add_argument("--text", help="handwritten text, \\n for new lines ('' for none)")
     ap.add_argument("--extras", help="strict whitelist: gift,candy_cane,snowman,santa_hat,tree,star,snowflake")
@@ -1038,6 +1043,8 @@ def main():
     ap.add_argument("--seed", type=int)
     ap.add_argument("--variants", type=int, default=1)
     ap.add_argument("--grid", help="write a coordinate-grid preview to this path and exit")
+    ap.add_argument("--spec-out", help="write resolved spec JSON to this path instead of next to output")
+    ap.add_argument("--no-spec", action="store_true", help="do not write a sidecar .spec.json file")
     ap.add_argument("--max-side", type=int, default=4096)
     a = ap.parse_args()
 
@@ -1060,6 +1067,8 @@ def main():
         v = getattr(a, k)
         if v is not None:
             spec[k] = v
+    if a.anchor:
+        spec["anchor"] = [float(v) for v in a.anchor.split(",")]
     mask = None
     if a.mask:
         m = Image.open(a.mask).convert("L").resize(im.size)
@@ -1074,12 +1083,16 @@ def main():
         out = render(rgb, resolved, mask)
         path = a.output if a.variants == 1 else f"{root}_{v + 1}{ext}"
         Image.fromarray(out).save(path, quality=95)
-        sp = os.path.splitext(path)[0] + ".spec.json"
-        with open(sp, "w", encoding="utf-8") as f:
-            json.dump(resolved, f, ensure_ascii=False, indent=1,
-                      default=lambda o: o.item() if hasattr(o, "item") else list(o))
+        sp = None
+        if not a.no_spec:
+            sp = a.spec_out if (a.spec_out and a.variants == 1) else (os.path.splitext(path)[0] + ".spec.json")
+            os.makedirs(os.path.dirname(os.path.abspath(sp)), exist_ok=True)
+            with open(sp, "w", encoding="utf-8") as f:
+                json.dump(resolved, f, ensure_ascii=False, indent=1,
+                          default=lambda o: o.item() if hasattr(o, "item") else list(o))
+        spec_note = f"; spec: {sp}" if sp else ""
         print(f"{path}  (looks: {','.join(resolved.get('applied_looks') or []) or 'explicit'}; "
-              f"grade: {resolved.get('grade')}; spec: {sp})")
+              f"grade: {resolved.get('grade')}{spec_note})")
         if resolved_input:
             break
 
