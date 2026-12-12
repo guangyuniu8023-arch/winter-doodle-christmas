@@ -14,7 +14,7 @@ is the radius, so a shape is about `2 × size` across. Colours are hex strings.
 | `hats` | list of head boxes | optional (omit by default): puts a Santa hat on each head; never combine with `house`/`mitten`. |
 | `anchor` | `[x, y]` | where the `notes` trail starts (hand / mouth). |
 | `text` | string | handwritten text, `\n` = new line, `""` = none, `|` separates per-person blocks in `starry`. |
-| `extras` | list | optional (omit by default): 1–2 Christmas items only when requested (`tree gift candy_cane bell stocking snowman santa_hat ornament star snowflake`). |
+| `extras` | list | optional (omit by default): strict whitelist of 4 core Christmas extras (`santa_hat gift candy_cane snowman`) + template basics (`tree star snowflake`). |
 | `grade` | string | `auto` (per look) / `none` / `film` / `soft` / `dreamy` / `icy`. |
 | `elements` | list | explicit elements (below). With a look they are added on top; their space is reserved first. |
 | `seed` | int | layout + jitter seed. |
@@ -82,8 +82,9 @@ Special elements:
 {"type": "text", "text": "Have fun, be silly\n&\nkeep warm", "at": [0.7, 0.2], "size": 0.05,
  "font": "kid", "brush": "crayon", "color": "#5b9be6",
  "line_colors": ["#5b9be6", "#ffffff", "#5b9be6"], "align": "center", "line_gap": 1.25, "jitter": 1.0,
- "monoline": true, "tracking": 1.13, "case": "kid"}
-// monoline (default true): skeletonise the glyphs and redraw them with the brush nib (width = "width")
+ "wobble": 1.0, "monoline": true, "tracking": 1.13, "case": "kid"}
+// wobble (default 1.0): two-scale elastic hand-tremor warp bending straight strokes like finger handwriting (0 = off)
+// monoline (default true): skeletonise the warped glyphs and redraw them with the brush nib (width = "width")
 // tracking: letter spacing factor; case "kid": random mixed case like 'WinTer SNow'
 // fonts: kid (Coming Soon, default) | kid2 (Annie Use Your Telescope) | school (Schoolbell) | round (Gaegu)
 //        indie (Indie Flower) | caps (thin marker caps) | script (La Belle Aurore)

@@ -508,21 +508,21 @@ def text_mask(text: str, font_key: str, px: float, rng, align="center", line_gap
     for li, ln in enumerate(lines):
         lw = measures[li]
         x = pad + {"left": 0, "right": W - 2 * pad - lw}.get(align, (W - 2 * pad - lw) / 2)
-        drift = rng.normal(0, 0.03) * jitter
+        drift = rng.normal(0, 0.045) * jitter
         tgt = layers[li if line_colors else 0]
         for ci, ch in enumerate(ln):
-            s = px * (1 + rng.normal(0, 0.06 * jitter))
+            s = px * (1 + rng.normal(0, 0.085 * jitter))
             f = font(font_key, s)
-            adv = f.getlength(ch) * (tracking if not has_cjk(ch) else 0.98)
+            adv = f.getlength(ch) * (tracking if not has_cjk(ch) else 0.98) * (1 + rng.normal(0, 0.05 * jitter))
             if ch.strip():
                 bb = f.getbbox(ch)
                 gw, gh = bb[2] + int(s * 0.5), int(s * 1.6)
                 im = Image.new("L", (max(4, gw), max(4, gh)), 0)
                 ImageDraw.Draw(im).text((int(s * 0.25), int(s * 0.1)), ch, font=f, fill=255)
-                im = im.rotate(rng.normal(0, 5.0 * jitter), resample=Image.BICUBIC, expand=True)
+                im = im.rotate(rng.normal(0, 6.8 * jitter), resample=Image.BICUBIC, expand=True)
                 g = np.asarray(im, np.float32) / 255.0
                 gx = int(x - s * 0.25 - (im.width - gw) / 2)
-                gy = int(y + (asc - s * 1.1) + rng.normal(0, 0.05 * s * jitter) + drift * ci * s * 0.15
+                gy = int(y + (asc - s * 1.1) + rng.normal(0, 0.075 * s * jitter) + drift * ci * s * 0.18
                          - s * 0.1 - (im.height - gh) / 2)
                 x0, y0 = max(0, gx), max(0, gy)
                 x1, y1 = min(W, gx + g.shape[1]), min(Hh, gy + g.shape[0])
@@ -538,6 +538,27 @@ def text_size(text, font_key, px, line_gap=1.25):
     f = font(font_key, px)
     w = max([sum(f.getlength(c) * (1.13 if not has_cjk(c) else 0.98) for c in ln) for ln in lines] + [1])
     return w, len(lines) * px * line_gap
+
+
+def hand_warp(mask: np.ndarray, px: float, rng, amount: float = 1.0) -> np.ndarray:
+    """Two-scale elastic hand tremor on a text mask so straight font stems bend and wobble
+    like finger/crayon handwriting on a phone screen (applied before monoline skeletonisation)."""
+    if amount <= 0 or mask.size == 0:
+        return mask
+    h, w = mask.shape
+
+    def field(sig):
+        n = rng.normal(0, 1, (h, w)).astype(np.float32)
+        sm = cv2.GaussianBlur(n, (0, 0), max(1.5, sig))
+        return sm / (float(sm.std()) + 1e-6)
+
+    s1, s2 = max(2.0, px * 0.14), max(4.0, px * 0.42)
+    a1, a2 = amount * px * 0.036, amount * px * 0.028
+    dx = field(s1) * a1 + field(s2) * a2
+    dy = field(s1) * a1 + field(s2) * a2
+    gy, gx = np.indices((h, w), dtype=np.float32)
+    return cv2.remap(mask.astype(np.float32), gx + dx, gy + dy, cv2.INTER_LINEAR,
+                     borderMode=cv2.BORDER_CONSTANT, borderValue=0)
 
 
 def monoline(mask_hi: np.ndarray, t_px: float, scale: int = 2) -> np.ndarray:

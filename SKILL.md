@@ -30,28 +30,39 @@ images in [assets/style-refs/](assets/style-refs/).
 Requirements for the restoration script: `python3` with `pillow numpy opencv-python-headless
 scikit-image` (+ optional `onnxruntime`, see `requirements.txt`). `<skill>` below means this folder.
 
-## Restraint rules (read first — prevents overcrowded results)
+## Restraint & strict whitelist rules (read first — never invent weird motifs!)
 
-Every reference photo in `assets/style-refs/` uses **one single visual idea** and leaves **70–85% of
-the photo completely untouched**. Follow these rules strictly:
+Every reference photo in `assets/style-refs/` uses **one single fixed template** and leaves **70–85%
+of the photo completely untouched**. Follow these rules strictly:
 
-1. **Pick EXACTLY ONE look (1 reference image) per photo.** Never combine two looks (e.g. never stack
-   `mitten` + `snowfall` or `rings` + `confetti`) unless the user explicitly asks to mix styles.
-2. **Do NOT pile on unrequested Christmas extras.** Each look is already complete on its own. When a
-   stronger Christmas vibe is desired (or requested), choose **1 Christmas hero** (e.g. fairy lights,
-   hand-drawn wreath frame, hanging baubles, crayon reindeer antlers, Santa hat, doodle scarf) OR
-   add **at most 1–2 small accents** (tree, candy cane, gift box, stocking, bell, snowman, reindeer,
-   gingerbread man, hot cocoa mug, holly) — all strictly in the same fluffy-crayon / cotton-marker /
-   soft-glow brush (full prompt phrases in [references/ai-paint-mode.md](references/ai-paint-mode.md)).
+1. **Pick EXACTLY ONE template (1 of the 8 reference looks) per photo.** Never combine two looks (e.g.
+   never stack `mitten` + `snowfall` or `rings` + `confetti`) unless the user explicitly asks. When in
+   doubt, strictly pick one of the 8 templates as-is and add nothing extra.
+2. **CLOSED ELEMENT WHITELIST — NEVER draw anything outside this list:**
+   - **Reference-native elements (11 types, from the 8 templates):** white house outline, cotton mitten
+     frame, coloured crayon rings, music notes / five-line staff, bokeh snowfall, snowflakes, stars,
+     fuzzy dots, asterisks / crosses / tiny rings / pen curls, hand-drawn heart, crayon Christmas tree.
+   - **Core Christmas extras (ONLY 4 allowed, off by default, max 1–2 only when requested):**
+     `santa_hat` (fluffy red-white Santa hat), `gift` (crayon gift box), `candy_cane` (red-white candy
+     cane), `snowman` (simple white snowman).
+   - **STRICTLY FORBIDDEN:** anything outside the whitelist above (no reindeer, antlers, gingerbread men,
+     cocoa mugs, bells, stockings, wreaths, fairy lights, hanging baubles, scarves, holly, cartoon
+     characters, emojis, 3D glossy stickers, or improvised props).
 3. **Never stack conflicting elements:**
-   - Never put a Santa hat on top of a frame look (`house` or `mitten`).
+   - Never put a Santa hat on top of a frame template (`house` or `mitten`).
    - Never cover faces, eyes, or key props (such as a flower bouquet or a pet's face).
-4. **Match the look to the photo's framing (never force a frame onto a close-up):**
+4. **Match the template to the photo's framing (never force a frame onto a close-up):**
    - **Close-up / half-body portrait** (subject > 45% width, or head near the top `y0 < 0.25`, e.g.
      selfie, holding flowers, café portrait): **ONLY** pick `snowfall`, `confetti`, or `starry` (or
      `rings` only if clear torso + space on both sides). **FORBIDDEN**: `mitten`, `house`, `poem`.
-   - **Medium / full-body subject in an open scene**: all 8 looks work; `house`, `mitten`, `rings`,
+   - **Medium / full-body subject in an open scene**: all 8 templates work; `house`, `mitten`, `rings`,
      `notes`, `poem`, and `starry` shine here.
+5. **Shaky hand-drawn lettering (中等手写抖动):** text MUST look scribbled with a finger/crayon on a
+   phone screen — slightly wavy/shaky stems, uneven letter heights, bouncing baselines, gentle random
+   tilt, fibrous brush strokes (like `ref_6_confetti` and `ref_7_poem`). Never neat computer fonts or
+   smooth calligraphy. For guaranteed shaky hand-drawn texture (or Chinese text), ask the image model for
+   `No text or letters.` and stamp the text afterwards with `scripts/make_doodle.py` (which applies a
+   two-scale elastic hand-tremor warp + monoline brush automatically).
 
 ## The 8 looks (1 per reference — pick ONE)
 

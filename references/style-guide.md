@@ -26,7 +26,10 @@ They never cover faces.
   text block per photo, except `starry` (one tiny block per person).
 - **Scale:** small marks ≈ 1.5-3 % of the short side, stars/snowflakes 3-10 %, frames span the subjects.
 - **Density:** keep it sparse — match the matching reference image, leaving 70–85 % of the photo clean.
-- **Christmas extras & Santa hats are opt-in (off by default).** Only add 1–2 items when the user
-  explicitly requests them, and never put a Santa hat on top of `house` or `mitten`.
+- **Closed element whitelist (never improvise):** only use the 11 reference-native elements from the
+  8 templates, plus at most 1–2 of the 4 allowed core Christmas extras (`santa_hat`, `gift`, `candy_cane`,
+  `snowman`) when explicitly requested. Never put a Santa hat on top of `house` or `mitten`.
+- **Shaky hand-drawn lettering:** letters should show medium hand tremor (slightly curved stems,
+  bouncing baselines, uneven heights), never ruler-straight printed typography.
 - **Colour grade** only nudges the mood: `film` (cool fade), `soft` (light fade), `dreamy` (pink-blue
   pastel + bloom), `icy` (blue flash snow). Use `none` when the photo already looks right.

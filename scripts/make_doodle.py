@@ -60,14 +60,12 @@ DEFAULT_TEXT = {
 }
 XMAS_COLORS = {
     "gift": ("#e8545e", "#f6d55c", None), "candy_cane": ("#ffffff", "#e8424f", None),
-    "bell": ("#f4c542", "#e8424f", None), "stocking": ("#e8424f", "#ffffff", None),
     "snowman": ("#ffffff", "#f08a24", "#e8424f"), "santa_hat": ("#e8424f", "#ffffff", None),
-    "ornament": ("#e8545e", "#f6d55c", None), "tree": ("#5b8fd9", "#f6d55c", "#ffffff"),
-    "star": ("#f7e27a", None, None), "snowflake": ("#ffffff", None, None),
+    "tree": ("#5b8fd9", "#f6d55c", "#ffffff"), "star": ("#f7e27a", None, None),
+    "snowflake": ("#ffffff", None, None),
 }
-XMAS_ALIASES = {"礼物": "gift", "礼物盒": "gift", "拐杖糖": "candy_cane", "铃铛": "bell", "袜子": "stocking",
-                "圣诞袜": "stocking", "雪人": "snowman", "圣诞帽": "santa_hat", "彩球": "ornament",
-                "圣诞树": "tree", "树": "tree", "星星": "star", "雪花": "snowflake"}
+XMAS_ALIASES = {"礼物": "gift", "礼物盒": "gift", "拐杖糖": "candy_cane", "雪人": "snowman",
+                "圣诞帽": "santa_hat", "圣诞树": "tree", "树": "tree", "星星": "star", "雪花": "snowflake"}
 
 
 # ============================================================================
@@ -705,6 +703,8 @@ def render_element(P: dk.Painter, el: dict, rng, subject_mask=None):
                                         line_colors=lc,
                                         tracking=el.get("tracking", 1.04 if fk in ("script", "caps") else 1.13))
         tt = min(t, max(1.0, px * 0.06))
+        if wob > 0:
+            layers = [dk.hand_warp(m, px * scale, rng, amount=wob) for m in layers]
         if mono:
             layers = [dk.monoline(m, tt, scale) for m in layers]
             th, tw = layers[0].shape
@@ -967,7 +967,7 @@ def main():
     ap.add_argument("--subjects", help='normalised boxes "x0,y0,x1,y1;x0,y0,x1,y1"')
     ap.add_argument("--hats", help="head boxes to put Santa hats on, same format")
     ap.add_argument("--text", help="handwritten text, \\n for new lines ('' for none)")
-    ap.add_argument("--extras", help="gift,candy_cane,bell,stocking,snowman,santa_hat,ornament,tree,star,snowflake")
+    ap.add_argument("--extras", help="strict whitelist: gift,candy_cane,snowman,santa_hat,tree,star,snowflake")
     ap.add_argument("--grade", help="auto|none|film|soft|dreamy|icy")
     ap.add_argument("--mask", help="optional subject mask PNG (white = person) for behind_subject / wrap")
     ap.add_argument("--seed", type=int)
