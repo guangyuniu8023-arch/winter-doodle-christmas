@@ -22,9 +22,9 @@
 pip install -r requirements.txt  # pillow numpy opencv-python-headless scikit-image
 
 # 主流程后处理：模型编辑完照片后，把涂鸦以外的像素和人脸还原回原图
-python3 scripts/restore_original.py photo.jpg model_edit.png -o out.png \
+# 输出目录只写最终的 out.png；调试用的 mask.png 和 check.jpg 默认放进系统临时目录 /tmp/winter_doodle_debug/
+python3 scripts/restore_original.py photo.jpg /tmp/model_edit.png -o out.png \
     --subjects "0.31,0.47,0.52,0.91;0.46,0.48,0.69,0.91"
-# 会同时输出 out.mask.png（保留的模型像素）和 out.check.jpg（原图 | 模型图 | 成品 | 掩膜四宫格）
 
 # 备用纯脚本模式（无生图模型，或需要给成品补精确中文/英文手写字时）
 python3 scripts/make_doodle.py photo.jpg -o out.png --look rings \

@@ -6,25 +6,23 @@ exact original photo back everywhere outside the doodle strokes — including al
 
 ## Step-by-step
 
-1. Inspect the photo (or **all** photos first if multiple are uploaded) and pick **EXACTLY ONE template**
-   per photo from the 8 templates below:
-   - **Multi-photo rule:** every photo in a batch MUST use a **different** template and different
-     handwritten text (never repeat elements across a set). First allocate **`rings`** (and
-     **`human_tree`** if a second upright full-body/medium shot fits) to the best full-body/medium-shot
-     photo(s) with side breathing room, then match each remaining photo to its best unused template.
-   - **Single-photo framing:** prefer `rings` or `human_tree` for upright full-body/medium shots with
-     side room; tight close-up portraits → `snowfall`, `confetti`, or `starry`; never `mitten` or `poem`
-     on close-ups. When in doubt, use the template cleanly as-is with **zero** extra Christmas items.
-2. Call the image-editing model with:
+1. **Inspect & diagnose first (do NOT blindly pick a default!):**
+   - For a **single photo**: follow the Photo-First Decision Tree in `SKILL.md` (check framing → pose/action → empty space → lighting/mood → props to avoid) to pick **EXACTLY ONE** template and **scene-matched** text & placement.
+   - For **multiple photos**: inspect ALL photos first, assign **1 distinct template & distinct text per photo** (no repeats), prioritizing the best full-body/medium upright shot for **`rings`** (and a second suitable shot for **`human_tree`**), then match the rest via the Decision Tree.
+2. **Generate ONCE per photo (1 input photo = 1 final output image; never generate 2 variants):**
+   Call the image-editing model with:
    - **Image 1:** the user's original photo (the base to edit),
    - **Image 2:** the single matching reference image from `assets/style-refs/` (style reference only),
-   - the filled prompt below.
+   - the filled prompt below, customized with the **exact locations** of empty space, subject pose/hands, and props to avoid in THIS photo.
+   Save the raw edit into `/tmp/` (never in the final deliverable folder).
 3. Restore the original photo everywhere except the doodles:
    ```bash
-   python3 <skill>/scripts/restore_original.py PHOTO MODEL_EDIT.png -o OUT.png \
+   python3 <skill>/scripts/restore_original.py PHOTO /tmp/model_edit.png -o OUT.png \
        [--subjects "x0,y0,x1,y1;..."]
    ```
-   Read the JSON summary and **open `OUT.check.jpg`** (`original | aligned model edit | result | kept model pixels`).
+   `restore_original.py` writes **only** `OUT.png` to the target path; `check.jpg` and `mask.png` are saved
+   to `/tmp/winter_doodle_debug/` (printed in JSON). Open that `/tmp/...check.jpg` internally to verify,
+   and **deliver ONLY `OUT.png`** to the user.
 4. Fix-ups if needed:
    - a faint doodle (e.g. pale white stroke on white snow) was missed: `--keep "x0,y0,x1,y1"` over that box,
      or lower `--hi 18 --lo 8`;

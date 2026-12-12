@@ -12,10 +12,12 @@ occlusion and integration), but it usually also nudges faces, textures and colou
   4. never takes model pixels inside detected faces (unless --allow-face-edits),
   5. composites: original photo + model pixels only under the feathered doodle mask.
 
-Outputs OUT, OUT.mask.png (white = model pixels kept) and OUT.check.jpg (original | model | result | mask).
+Outputs ONLY OUT to the output directory. Diagnostic files (check.jpg and mask.png) are written to
+the system temp dir by default (override with --debug-dir) so agent toolboxes don't accidentally
+surface extra debug images alongside the final deliverable.
 
   python3 restore_original.py ORIGINAL.jpg MODEL_EDIT.png -o OUT.png \
-      [--subjects "x0,y0,x1,y1;..."] [--hi 24 --lo 11] [--allow-face-edits]
+      [--subjects "x0,y0,x1,y1;..."] [--hi 24 --lo 11] [--allow-face-edits] [--debug-dir DIR]
 """
 from __future__ import annotations
 
@@ -23,6 +25,7 @@ import argparse
 import json
 import os
 import sys
+import tempfile
 
 import cv2
 import numpy as np
@@ -142,6 +145,7 @@ def main():
     ap.add_argument("--keep", help='boxes where model pixels are always kept, e.g. a faint white text "x0,y0,x1,y1;..."')
     ap.add_argument("--drop", help="boxes where the original is always restored (model changed something there)")
     ap.add_argument("--no-colour-match", action="store_true")
+    ap.add_argument("--debug-dir", help="directory for mask.png & check.jpg (default: system temp dir)")
     a = ap.parse_args()
 
     orig = load_rgb(a.original)
@@ -188,10 +192,14 @@ def main():
         warnings.append(f"{cover * 100:.0f}% of the image was kept from the model - it changed far more than "
                         "doodles; regenerate with a stricter prompt or use the script mode")
     Image.fromarray(out).save(a.output, quality=95)
-    root = os.path.splitext(a.output)[0]
-    Image.fromarray((mask * 255).astype(np.uint8)).save(root + ".mask.png")
-    check_sheet(orig, ai, out, mask, root + ".check.jpg")
-    print(json.dumps({"output": a.output, "mask": root + ".mask.png", "check": root + ".check.jpg",
+    stem = os.path.splitext(os.path.basename(a.output))[0]
+    dbg_dir = a.debug_dir or os.path.join(tempfile.gettempdir(), "winter_doodle_debug")
+    os.makedirs(dbg_dir, exist_ok=True)
+    mask_path = os.path.join(dbg_dir, stem + ".mask.png")
+    check_path = os.path.join(dbg_dir, stem + ".check.jpg")
+    Image.fromarray((mask * 255).astype(np.uint8)).save(mask_path)
+    check_sheet(orig, ai, out, mask, check_path)
+    print(json.dumps({"output": a.output, "mask": mask_path, "check": check_path,
                       "kept_model_pixels": round(cover, 4), "ecc": cc, "colour_drift": round(drift, 3),
                       "faces_protected": len(faces), "warnings": warnings}, ensure_ascii=False, indent=1))
 

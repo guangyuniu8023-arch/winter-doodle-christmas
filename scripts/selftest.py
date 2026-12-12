@@ -105,7 +105,7 @@ def main():
             info = json.loads(r.stdout)
             o_ = np.asarray(Image.open(photo).convert("RGB")).astype(np.float32)
             rr = np.asarray(Image.open(res).convert("RGB")).astype(np.float32)
-            m_ = np.asarray(Image.open(os.path.splitext(res)[0] + ".mask.png")).astype(np.float32) / 255
+            m_ = np.asarray(Image.open(info["mask"])).astype(np.float32) / 255
             outside = float(np.abs(rr - o_)[m_ < 0.01].mean())
             good = outside < 0.5 and 0.005 < info["kept_model_pixels"] < 0.3
             note = f"kept {info['kept_model_pixels'] * 100:.1f}% model pixels, outside-mask error {outside:.2f}"
