@@ -1,56 +1,51 @@
 # winter-doodle-christmas
 
-给任意照片叠加统一笔触的冬日 / 圣诞手绘涂鸦（毛绒笔、蜡笔、白色马克笔、粉笔点、柔光），风格来自
-`assets/style-refs/` 里的 8 张参考图。**原照片像素保持不变**，所有涂鸦都由脚本绘制并叠加在上面；
-生图模型只在需要库里没有的图案（驯鹿、雪橇……）时，用来画一张白线稿，再由脚本换成同样的笔触。
+给任意照片加上和 `assets/style-refs/` 里 8 张参考图同样笔触（毛绒笔、棉花笔、蜡笔、白色马克笔、柔光）和克制构图的冬日 / 圣诞手绘涂鸦。
 
-![preview](assets/preview_all.jpg)
+**核心流程（生图模型画涂鸦 + 脚本保原图）**：
+1. 每次只根据画面构图，从 8 种参考图风格里**挑 1 种**（严禁堆砌多种风格或乱加未要求的圣诞元素）。
+2. 把**原图 + 对应参考图**交给生图模型直接在照片上画涂鸦（笔触、手写字、前后遮挡与画面贴合度最自然）。
+3. 运行 `scripts/restore_original.py` **脚本保原图**：对齐、去偏色、只提取涂鸦笔画区域，其余非涂鸦像素及**所有人脸**全部还原回原图。
 
-## 快速使用
+![preview](assets/preview_ai_mode.jpg)
+
+## 8 种风格（每张图只选 1 种）
+
+- `house`（白线小房子框）· `mitten`（棉花笔大手套框）· `rings`（彩色毛绒圆环绕身）· `notes`（上升音符）
+- `snowfall`（柔光光斑初雪）· `confetti`（蜡笔短句 + 少量彩点）· `poem`（粉色毛绒诗句 + 五线谱 + 圣诞树）· `starry`（柔光星星 + 细笔花体）
+
+> 近景半身人像只选 `snowfall`、`confetti`、`starry`（或两侧留白够时选 `rings`），不套 `mitten` / `house` / `poem`。
+
+## 脚本使用
 
 ```bash
-pip install -r requirements.txt            # pillow numpy opencv-python-headless scikit-image
+pip install -r requirements.txt  # pillow numpy opencv-python-headless scikit-image
 
-# 1) 坐标网格（绿色框 = 检测到的人脸），用来读出人物框
-python3 scripts/make_doodle.py photo.jpg --grid grid.jpg
+# 主流程后处理：模型编辑完照片后，把涂鸦以外的像素和人脸还原回原图
+python3 scripts/restore_original.py photo.jpg model_edit.png -o out.png \
+    --subjects "0.31,0.47,0.52,0.91;0.46,0.48,0.69,0.91"
+# 会同时输出 out.mask.png（保留的模型像素）和 out.check.jpg（原图 | 模型图 | 成品 | 掩膜四宫格）
 
-# 2) 一行命令
-python3 scripts/make_doodle.py photo.jpg -o out.png --look rings,confetti \
+# 备用纯脚本模式（无生图模型，或需要给成品补精确中文/英文手写字时）
+python3 scripts/make_doodle.py photo.jpg -o out.png --look rings \
     --subjects "0.31,0.47,0.52,0.91;0.46,0.48,0.69,0.91" \
-    --text "Have fun, be silly\n&\nkeep warm" --extras gift,candy_cane --variants 3
-
-# 3) 微调：编辑 out_2.spec.json 里的元素后重新渲染
-python3 scripts/make_doodle.py photo.jpg -o final.png --spec out_2.spec.json
+    --text "Have fun, be silly\n&\nkeep warm"
 ```
 
-8 种 look：`house`（小房子框）· `mitten`（毛绒手套框）· `rings`（彩色蜡笔圆环）· `notes`（音符）·
-`snowfall`（光斑初雪）· `confetti`（蜡笔字 + 彩点）· `poem`（粉色毛绒字 + 五线谱 + 圣诞树）·
-`starry`（柔光星星 + 手写花体）。圣诞小元素：圣诞树、礼物盒、拐杖糖、铃铛、圣诞袜、雪人、圣诞帽
-（也可以通过 `--hats` 直接戴在人头上）、彩球、星星、雪花。
-
-详见 [SKILL.md](SKILL.md)、[references/spec-reference.md](references/spec-reference.md)。
+详见 [SKILL.md](SKILL.md)、[references/ai-paint-mode.md](references/ai-paint-mode.md)、[references/spec-reference.md](references/spec-reference.md)。
 自检：`python3 scripts/selftest.py`。
 
 ## 文件
 
-- `scripts/make_doodle.py` – CLI、8 种 look 的自动排版、元素渲染、线稿导入
-- `scripts/doodlekit.py` – 笔刷、图形库、手写字、调色
-- `scripts/selftest.py` – 全部 look 的冒烟测试
-- `scripts/face_detection_yunet_2023mar.onnx` – OpenCV YuNet 人脸检测（Apache-2.0）
+- `scripts/restore_original.py` – 主流程后处理：对齐、去偏色、提取涂鸦掩膜（含浅底白笔检测）、还原原图与人脸
+- `scripts/make_doodle.py` – 纯脚本渲染 / 补字备用工具
+- `scripts/doodlekit.py` – 本地笔刷引擎（8 种笔触、图形库、单线重画手写字）
+- `scripts/segment.py` & `scripts/u2netp.onnx` – 轻量主体抠图（Apache-2.0）
+- `scripts/face_detection_yunet_2023mar.onnx` – OpenCV YuNet 人脸检测（MIT / Apache-2.0）
+- `scripts/selftest.py` – 全套冒烟测试（含原图还原验证）
+- `references/ai-paint-mode.md` – 8 种风格对应的生图编辑提示词模板
 - `fonts/` – 手写字体（OFL / Apache，见 `fonts/licenses/`）
-- `examples/` – 示例 spec 与线稿
-- `assets/style-refs/` – 风格参考图（用户提供）
-
-## 可选模式 B：生图模型直接画 + 脚本还原原图
-
-```bash
-# 生图模型按 references/ai-paint-mode.md 的提示词编辑照片后：
-python3 scripts/restore_original.py photo.jpg model_edit.png -o out.png --subjects "x0,y0,x1,y1"
-# out.mask.png = 保留了模型像素的地方；out.check.jpg = 原图 | 模型图 | 结果 | 掩膜
-```
-对齐 → 去掉模型的整体偏色 → 只保留涂鸦笔画（人物身上阈值更严）→ 人脸一律用原图。
-
-![mode B](assets/preview_ai_mode.jpg)
+- `assets/style-refs/` – 8 张风格参考图
 
 ## 开源许可
 

@@ -88,10 +88,18 @@ def doodle_mask(orig, ai, subj=None, hi=24.0, lo=11.0):
     lab1[..., 0] *= 100 / 255.0
     dE = np.sqrt(((lab0 - lab1) ** 2).sum(2))
     boost = 1.0 + (0.4 * subj if subj is not None else 0.0)  # stricter on the people
-    # seeds: strong colour change, or a clearly brighter stroke (white doodles on a light background)
-    brighter = (lab1[..., 0] - lab0[..., 0]) > hi * 0.38 * boost
-    strong = (dE > hi * boost) | brighter
-    weak = (dE > lo * boost).astype(np.uint8)
+    # seeds: strong colour change, clearly brighter stroke, or faint white stroke on smooth light sky/snow
+    L0, L1 = lab0[..., 0], lab1[..., 0]
+    dL = L1 - L0
+    dL_pos = np.maximum(dL, 0.0)
+    dL_hp = dL_pos - cv2.GaussianBlur(dL_pos, (0, 0), max(9, int(u * 0.015)))
+    g0 = np.abs(cv2.Sobel(L0, cv2.CV_32F, 1, 0, ksize=3)) + np.abs(cv2.Sobel(L0, cv2.CV_32F, 0, 1, ksize=3))
+    g0 = cv2.GaussianBlur(g0, (0, 0), max(3, int(u * 0.005)))
+    faint_white = (g0 < 4.0) & (L0 > 72) & (L1 > 92) & (dL > 0.5) & (dL_hp > 2.0)
+    faint_white_weak = (g0 < 4.0) & (L0 > 72) & (L1 > 90) & (dL > 0.25) & (dL_hp > 0.9)
+    brighter = dL > hi * 0.38 * boost
+    strong = (dE > hi * boost) | brighter | faint_white
+    weak = ((dE > lo * boost) | faint_white_weak).astype(np.uint8)
     n, lab, stats, _ = cv2.connectedComponentsWithStats(weak, 8)
     good = np.zeros(n, bool)
     good[np.unique(lab[strong])] = True

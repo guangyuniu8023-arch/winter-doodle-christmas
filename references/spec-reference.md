@@ -8,13 +8,13 @@ is the radius, so a shape is about `2 × size` across. Colours are hex strings.
 
 | key | type | meaning |
 |---|---|---|
-| `look` | string, list or `"auto"` | 1-2 looks: `house mitten rings notes snowfall confetti poem starry`. First = primary (owns text). |
+| `look` | string or `"auto"` | ONE look: `house mitten rings notes snowfall confetti poem starry` (prefer 1 single look; passing a 2-item list is only for explicit user combos). |
 | `subjects` | list of `[x0,y0,x1,y1]` | people / pets, head to feet. Strongly recommended. Default: derived from detected faces. |
 | `faces` | list of boxes | override face detection (faces are never covered by auto-placed doodles). |
-| `hats` | list of head boxes | puts a fluffy red Santa hat on each head. |
+| `hats` | list of head boxes | optional (omit by default): puts a Santa hat on each head; never combine with `house`/`mitten`. |
 | `anchor` | `[x, y]` | where the `notes` trail starts (hand / mouth). |
 | `text` | string | handwritten text, `\n` = new line, `""` = none, `|` separates per-person blocks in `starry`. |
-| `extras` | list | Christmas items: `tree gift candy_cane bell stocking snowman santa_hat ornament star snowflake` (Chinese names like 礼物/拐杖糖/铃铛/袜子/雪人/圣诞帽/圣诞树 also work). |
+| `extras` | list | optional (omit by default): 1–2 Christmas items only when requested (`tree gift candy_cane bell stocking snowman santa_hat ornament star snowflake`). |
 | `grade` | string | `auto` (per look) / `none` / `film` / `soft` / `dreamy` / `icy`. |
 | `elements` | list | explicit elements (below). With a look they are added on top; their space is reserved first. |
 | `seed` | int | layout + jitter seed. |

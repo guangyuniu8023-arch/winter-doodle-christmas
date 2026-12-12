@@ -1,65 +1,67 @@
-# Optional mode B: the image model paints, the script restores the photo
+# Image-model painting + original-photo restoration (default workflow)
 
-Default is **mode A** (`make_doodle.py`): every doodle is drawn by code and the photo is untouched.
-Use mode B only when the user asks for it, or wants doodles that interact with the scene in ways the
-script can't do (a hat that follows the hair, a scarf wrapped round a neck, doodles tucked behind
-objects other than the people). Mode B costs one image-model call per attempt and is less predictable.
+The image model paints **one** restrained look onto the user's photo (using the matching reference from
+`assets/style-refs/` as a style guide), and `scripts/restore_original.py` puts the exact original photo
+back everywhere outside the doodle strokes — including all faces.
 
-## Workflow
+## Step-by-step
 
-1. Read the photo and pick the look(s) exactly as in mode A (subjects, text, extras).
-2. Call the image model in **edit mode** with:
-   - image 1: the user's photo (the base to edit),
-   - image 2 (and optionally 3): the matching reference(s) from `assets/style-refs/` as *style* references,
-   - the prompt below, filled in.
-3. Save the model output, then restore the original photo everywhere except the doodles:
+1. Inspect the photo and choose **ONE single look** matching its framing (see `SKILL.md` restraint rules:
+   close-up/half-body portraits → `snowfall`, `confetti`, or `starry`; never `mitten`, `house`, or `poem`).
+2. Call the image-editing model with:
+   - **Image 1:** the user's original photo (the base to edit),
+   - **Image 2:** the single matching reference image from `assets/style-refs/` (style reference only),
+   - the filled prompt below.
+3. Restore the original photo everywhere except the doodles:
    ```bash
    python3 <skill>/scripts/restore_original.py PHOTO MODEL_EDIT.png -o OUT.png \
-       --subjects "x0,y0,x1,y1;..."
+       [--subjects "x0,y0,x1,y1;..."]
    ```
-   Read the printed JSON and **open `OUT.check.jpg`** (original | aligned model edit | result | red = kept
-   model pixels).
-4. Fix-ups:
-   - a doodle is missing (typically white strokes on a white background): `--keep "x0,y0,x1,y1"` over it,
-     or lower `--lo` / `--hi` (e.g. `--hi 18 --lo 8`);
-   - the model altered something that is now kept (a changed sleeve, a moved leg): `--drop "x0,y0,x1,y1"`;
-   - faces are always restored from the original; use `--allow-face-edits` only for doodles that must
-     touch a face (rare: e.g. painted cheeks the user asked for);
-   - warnings about weak alignment, a changed aspect ratio, or more than 35 % kept pixels mean the model
-     re-framed or repainted the photo: regenerate (stricter prompt) or fall back to mode A.
-5. Optional finishing pass with mode A on top of the restored image: text, extra snowflakes, a reindeer
-   line-art, etc. (`make_doodle.py OUT.png -o FINAL.png --spec extra.json` with only `elements`).
-   This is the recommended way to get **text**: ask the model for no text and let the script write it
-   (models misspell, especially Chinese).
+   Read the JSON summary and **open `OUT.check.jpg`** (`original | aligned model edit | result | kept model pixels`).
+4. Fix-ups if needed:
+   - a faint doodle (e.g. pale white stroke on white snow) was missed: `--keep "x0,y0,x1,y1"` over that box,
+     or lower `--hi 18 --lo 8`;
+   - the model nudged an object/clothing fold and it got kept: `--drop "x0,y0,x1,y1"`;
+   - faces are always forced back to the original photo; pass `--allow-face-edits` only when a doodle must
+     sit on a face (rare);
+   - warnings about weak alignment (`ecc < 0.8`), changed aspect ratio, or `> 35%` kept pixels mean the
+     model re-framed or repainted the scene → regenerate once with a stricter prompt, or fall back to
+     `scripts/make_doodle.py`.
+5. For **Chinese text** (or if the model misspelled English text): ask the model for `No text or letters.`
+   and stamp the text onto `OUT.png` afterwards with `scripts/make_doodle.py` (`elements: [{"type": "text", ...}]`).
 
 ## Prompt template
 
 ```
 Edit the first image. Keep the photograph exactly as it is: same framing, same people, same faces,
-expressions, clothes, colours, lighting and background. Do not redraw, retouch, restyle, recolour,
-crop or resize anything. Only ADD hand-drawn doodles on top, in the doodle style of the reference
-image(s): naive, childlike phone sticker-app doodles drawn with a fluffy crayon / soft marker brush,
-slightly wobbly lines with soft fibrous edges.
+expressions, clothes, props, colours, lighting and background. Do not redraw, retouch, restyle,
+recolour, crop or resize anything.
+
+Only ADD hand-drawn doodles on top, strictly matching the brush texture, weight, and sparse restraint
+of the second (reference) image: naive, childlike phone sticker-app doodles with soft fluffy crayon /
+marker strokes and generous untouched space (keep 70-85% of the photo completely clean). Copy ONLY
+the doodle style from the reference image, never its people, objects, or scenery.
+
 Doodles to add: {DOODLES}.
-Do not cover any face. {TEXT_RULE} Same aspect ratio and resolution as the input.
+Do not cover any face or key prop. {TEXT_RULE} Do not add any extra Christmas items not listed above.
+Keep the exact aspect ratio and framing of the first image.
 ```
 
-`{TEXT_RULE}`: `No text or letters.` (recommended, add text with the script), or
-`Handwrite the words "{TEXT}" in {COLOUR} crayon in the empty {AREA}.`
+`{TEXT_RULE}`:
+- English phrase: `Handwrite "{TEXT}" in {COLOUR} {BRUSH} in the empty {AREA}.`
+- No text (for `house`, or when adding Chinese text afterwards by script): `No text or letters.`
 
-`{DOODLES}` per look (adapt counts/positions to the photo; name where things go):
+## `{DOODLES}` per look (pick ONE row)
 
-| look | reference | {DOODLES} |
+| look | reference image | `{DOODLES}` |
 |---|---|---|
-| house | ref_1_house | a big white marker outline of a little house drawn around the people, roof above their heads, walls running off the bottom edge, a chimney with a small smoke loop, a small window and door; 2-3 sketchy white star outlines with a little red zig-zag inside, a few tiny white asterisks and crosses in the sky |
-| mitten | ref_2_mitten | a giant soft white fluffy outline of a mitten around the people with a blue knitted cuff at the bottom, 6-7 airbrushed blue polka dots and small white fuzzy dots inside it, one blue fluffy snowflake |
-| rings | ref_3_rings | 5-6 thin fluffy crayon rings in pink, green, pink, yellow, blue and white wrapped around the people from chest to feet (the far half of each ring goes behind their bodies, the near half passes in front), three fluffy white snowflakes on the rings, a few pastel fuzzy dots |
-| notes | ref_4_notes | a trail of 8-10 small white music notes rising from {HAND/MOUTH} into the sky, three small blue crayon asterisks near the bottom |
-| snowfall | ref_5_snowfall | soft bokeh snowflakes of many sizes falling over the whole picture, two or three pale-blue soft six-pointed stars, a small snowflake doodle and a tiny yellow ring |
-| confetti | ref_6_confetti | scattered pastel fuzzy dots (pink, green, yellow, blue), two crayon snowflakes (green and blue), a small yellow fuzzy star |
-| poem | ref_7_poem | pink fluffy asterisks and small dots in the sky, a white wavy five-line music staff flowing out from the people with a green note, a blue treble clef and a yellow note on it, two blue crayon Christmas trees in the bottom corners |
-| starry | ref_8_starry | 8-10 soft glowing pale-yellow stars over the sky and mountains, thin white pen curls and tiny white stars around each person |
+| `house` | `assets/style-refs/ref_1_house.jpg` | a big clean white marker outline of a simple little house drawn around the subject(s), roof comfortably above their heads, walls running down to the bottom edge, a small chimney with a tiny smoke loop, a tiny window and door; 2–3 sketchy white star outlines with a small red zig-zag inside in the empty corners, plus 3–4 tiny white asterisks and crosses |
+| `mitten` | `assets/style-refs/ref_2_mitten.jpg` | a giant soft cloudy-white fluffy outline of a mitten framing the subject(s) with a blue knitted cuff at the bottom edge, 5–6 soft airbrushed blue polka dots and 4–5 small white fuzzy dots inside the empty space of the mitten (not on the people's clothes), one blue fluffy snowflake, and one sketchy white heart outline in an empty upper corner |
+| `rings` | `assets/style-refs/ref_3_rings.jpg` | 5–6 thin irregular fluffy crayon rings in pink, green, pink, yellow, blue and white loosely spiralling around the subject(s) from chest to feet (the back half of each ring goes naturally behind their bodies, the front half passes in front), plus 3 soft fluffy white snowflakes sitting on the rings |
+| `notes` | `assets/style-refs/ref_4_notes.jpg` | a loose upward trail of 7–9 small glowing white hand-drawn music notes rising from {HAND/MOUTH} into the empty upper space, plus 3 tiny blue crayon asterisks near the bottom |
+| `snowfall` | `assets/style-refs/ref_5_snowfall.jpg` | soft out-of-focus white bokeh snowflakes of varied sizes drifting gently across the frame (keeping the face completely clear), 2–3 pale glowing six-pointed stars in the upper corners, plus one tiny snowflake doodle and a tiny yellow circle next to the title |
+| `confetti` | `assets/style-refs/ref_6_confetti.jpg` | 6–8 tiny soft pastel fuzzy dots (pink, green, yellow, blue) lightly scattered in empty areas, 2 small crayon snowflakes (green and blue), and 1 small fuzzy pale-yellow star |
+| `poem` | `assets/style-refs/ref_7_poem.jpg` | stacked pink fluffy hand-lettered words in the open sky surrounded by a few tiny pink asterisks and dots, a delicate wavy white five-line music staff flowing gently away from the subject(s) with one green note and one blue treble clef, and two small blue crayon Christmas trees in the bottom corners |
+| `starry` | `assets/style-refs/ref_8_starry.jpg` | 6–8 soft glowing pale-yellow five-pointed stars scattered in the upper empty space, plus delicate thin white pen curls and a few tiny white pin-prick stars near the subject(s) |
 
-Christmas extras can be appended in the same words: `a fluffy red Santa hat sitting on {PERSON}'s head
-(not covering the eyes)`, `a small red-and-white candy cane`, `a little gift box with a yellow ribbon`,
-`a small snowman`, `a golden bell with a red bow`, `a red stocking`.
+Only append an extra Christmas motif (e.g. `a fluffy red Santa hat sitting naturally on the person's head without covering the eyes`, `one small red-and-white candy cane`, `one little gift box`) when the user explicitly asks for it.

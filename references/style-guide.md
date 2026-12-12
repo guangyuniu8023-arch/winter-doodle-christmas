@@ -18,12 +18,15 @@ They never cover faces.
 
 ## Rules of thumb
 
-- **One frame or one wrap at most** (house / mitten / rings). Everything else is small and scattered.
+- **One photo = ONE single look.** Never stack two looks together (e.g. no `mitten` + `snowfall`, no
+  `rings` + `confetti`) unless the user explicitly asks to combine them.
+- **One frame or one wrap at most** (`house` / `mitten` / `rings`), and only when the full subject has
+  generous room around it. For close-up half-body portraits, stick to `snowfall`, `confetti`, or `starry`.
 - **Text is short** and handwritten: 1 phrase or a vertical stack of single words. Never more than one
   text block per photo, except `starry` (one tiny block per person).
 - **Scale:** small marks ≈ 1.5-3 % of the short side, stars/snowflakes 3-10 %, frames span the subjects.
-- **Density:** 10-25 doodles. Leave the subjects' faces and at least a third of the sky/snow empty.
-- **Christmas extras** go to free corners or the ground, in the look's brush; 1-3 items is plenty.
-  A Santa hat on a front-facing head is a strong, fun accent; skip it for backs of heads.
+- **Density:** keep it sparse — match the matching reference image, leaving 70–85 % of the photo clean.
+- **Christmas extras & Santa hats are opt-in (off by default).** Only add 1–2 items when the user
+  explicitly requests them, and never put a Santa hat on top of `house` or `mitten`.
 - **Colour grade** only nudges the mood: `film` (cool fade), `soft` (light fade), `dreamy` (pink-blue
   pastel + bloom), `icy` (blue flash snow). Use `none` when the photo already looks right.

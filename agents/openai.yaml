@@ -1,4 +1,4 @@
 interface:
   display_name: "冬日圣诞手绘涂鸦"
-  short_description: "保留原照片，叠加毛绒笔/蜡笔/马克笔风格的冬日与圣诞手绘小元素"
-  default_prompt: "使用 $winter-doodle-christmas 给我上传的照片加上和参考图一样笔触的冬日圣诞涂鸦（雪花、星星、圣诞树、手写短句等），人物不要被改动。"
+  short_description: "生图模型按参考图笔触克制叠加单风格冬日涂鸦，脚本保原图与人脸不变"
+  default_prompt: "使用 $winter-doodle-christmas 根据我上传照片的构图，只选一种最契合的参考图风格，用生图模型克制地加上同款笔触的冬日涂鸦，并用脚本还原原图和人脸。"

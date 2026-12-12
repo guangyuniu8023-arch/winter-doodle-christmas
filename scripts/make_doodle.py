@@ -12,9 +12,9 @@ Usage
   # 2. render from a spec (see SKILL.md / examples/)
   python3 make_doodle.py photo.jpg -o out.png --spec spec.json [--variants 3]
 
-  # quick one-liner
+  # quick one-liner (prefer ONE single look, matching one reference image)
   python3 make_doodle.py photo.jpg -o out.png --look rings --subjects "0.3,0.25,0.7,0.98" \
-      --text "Have fun, be silly\n&\nkeep warm" --extras gift,candy_cane
+      --text "Have fun, be silly\n&\nkeep warm"
 
 Every run also writes OUT.spec.json: the fully resolved element list.  Edit any
 element there (move "at", change "size", delete it ...) and re-render with
@@ -213,6 +213,9 @@ def pick_font(text, default):
 def look_house(c: Ctx, primary=True):
     S, rng = c.S, c.rng
     sw, sh = S[2] - S[0], S[3] - S[1]
+    if sw > 0.65 or S[1] < 0.22:
+        print("warning: subject is very large/close-up for 'house'; consider 'snowfall', 'confetti', or 'rings'",
+              file=sys.stderr)
     els = []
     x0 = max(0.02, S[0] - 0.12 * sw - 0.04)
     x1 = min(0.98, S[2] + 0.12 * sw + 0.04)
@@ -262,12 +265,15 @@ def text_free(c, text, font_key, brush, color, px_u, max_w, region=(0, 0, 1, 1),
 def look_mitten(c: Ctx, primary=True):
     S, rng = c.S, c.rng
     sw, sh = S[2] - S[0], S[3] - S[1]
+    if sw > 0.55 or S[1] < 0.22:
+        print("warning: subject is too large/close-up for 'mitten'; consider 'snowfall', 'confetti', or 'rings'",
+              file=sys.stderr)
     cx = (S[0] + S[2]) / 2
     body = max(sw * 1.35, c.nx(0.42))
-    Wb = body / 0.75
+    Wb = min(0.94, body / 0.75)
     room_r, room_l = 1 - (cx + body / 2), cx - body / 2
     flip = room_l > room_r + 0.05
-    x0 = cx - (0.6 if flip else 0.4) * Wb
+    x0 = min(max(0.03, cx - (0.6 if flip else 0.4) * Wb), 0.97 - Wb)
     y0 = max(0.03, S[1] - 0.45 * sh)
     Hb = (S[3] + 0.015 - y0) / 0.85
     Hb = min(Hb, 1.12 - y0)
@@ -276,9 +282,9 @@ def look_mitten(c: Ctx, primary=True):
     if not primary:
         return els
     mb = [x0, y0, x0 + Wb, y0 + Hb]
-    # blue fluffy polka dots + white fuzzy dots inside the mitten body
+    # blue airbrushed polka dots + white fuzzy dots inside the mitten body (off the people)
     pts = []
-    for want, col, sz in ((7, BLUE, (0.034, 0.046)), (6, WHITE, (0.011, 0.016))):
+    for want, col, sz in ((6, BLUE, (0.032, 0.044)), (5, WHITE, (0.011, 0.016))):
         tries = 0
         k = 0
         while k < want and tries < 400:
@@ -292,7 +298,7 @@ def look_mitten(c: Ctx, primary=True):
             if not (0.01 < x < 0.99 and 0.01 < y < 0.99) or c.hits_face(b, 0.02):
                 continue
             inside_subj = any(q[0] < x < q[2] and q[1] < y < q[3] for q in c.subjects)
-            if inside_subj and rng.random() < 0.85:
+            if inside_subj:
                 continue
             if any(math.hypot((x - a) * c.W, (y - b_) * c.H) < (s + 0.05) * c.u for a, b_ in pts):
                 continue
@@ -566,18 +572,31 @@ LOOKS = {"house": look_house, "mitten": look_mitten, "rings": look_rings, "notes
          "snowfall": look_snowfall, "confetti": look_confetti, "poem": look_poem, "starry": look_starry}
 
 
-def auto_look(c: Ctx):
+def auto_look(c: Ctx, rgb: np.ndarray | None = None):
+    """Pick ONE single look matching the framing (never stack two looks automatically)."""
     S = c.S
+    sw, sh = S[2] - S[0], S[3] - S[1]
+    area = sw * sh
     sky = 1 - c.busy[: c.lh // 2].mean()
-    area = (S[2] - S[0]) * (S[3] - S[1])
     n = len(c.subjects)
-    if area > 0.25 and S[3] > 0.85:
-        return ["rings", "confetti"] if n <= 1 else ["house"]
-    if S[1] > 0.45 and sky > 0.6:
+    face_area = max(((f[2] - f[0]) * (f[3] - f[1]) for f in c.faces), default=0.0)
+    is_closeup = face_area > 0.035 or sw > 0.55 or S[1] < 0.24 or area > 0.38
+    if is_closeup:
+        mean_lum = float(rgb.mean() / 255.0) if rgb is not None else 0.5
+        if mean_lum < 0.48:
+            return ["snowfall"]
+        if sw < 0.62 and S[3] > 0.8 and c.faces and max(f[3] for f in c.faces) < 0.62:
+            return ["rings"]
+        return ["confetti"]
+    if S[1] > 0.42 and sky > 0.58:
         return ["poem"]
-    if n >= 2 and area < 0.25:
+    if n >= 2 and area < 0.26:
         return ["starry"]
-    return ["mitten"] if S[3] > 0.8 else ["notes", "snowfall"]
+    if area < 0.24 and S[1] > 0.3:
+        return ["mitten"]
+    if S[3] > 0.8 and S[1] > 0.25:
+        return ["house"]
+    return ["rings"] if S[3] > 0.8 else ["notes"]
 
 
 def add_xmas(c: Ctx, items, look):
@@ -882,10 +901,16 @@ def build(rgb, spec, seed):
         ctx.anchor = spec["anchor"]
     looks = spec.get("look")
     if looks == "auto" or (looks is None and not spec.get("elements")):
-        looks = auto_look(ctx)
+        looks = auto_look(ctx, rgb)
     if isinstance(looks, str):
         looks = [x.strip() for x in looks.split(",") if x.strip()]
     looks = looks or []
+    if len(looks) > 1:
+        print(f"warning: combining looks ({','.join(looks)}) often looks overcrowded; "
+              "prefer ONE single look matching one reference image", file=sys.stderr)
+    if spec.get("hats") and any(lk in ("house", "mitten") for lk in looks):
+        print("warning: combining Santa hats with a frame look (house/mitten) usually causes overlap",
+              file=sys.stderr)
     els = []
     # explicit elements claim their space first so auto items avoid them
     for e in spec.get("elements", []):
@@ -938,7 +963,7 @@ def main():
     ap.add_argument("input")
     ap.add_argument("-o", "--output")
     ap.add_argument("--spec", help="spec JSON (or a previous OUT.spec.json to re-render)")
-    ap.add_argument("--look", help="house|mitten|rings|notes|snowfall|confetti|poem|starry|auto, comma-joined for combos")
+    ap.add_argument("--look", help="ONE look: house|mitten|rings|notes|snowfall|confetti|poem|starry|auto")
     ap.add_argument("--subjects", help='normalised boxes "x0,y0,x1,y1;x0,y0,x1,y1"')
     ap.add_argument("--hats", help="head boxes to put Santa hats on, same format")
     ap.add_argument("--text", help="handwritten text, \\n for new lines ('' for none)")
