@@ -28,8 +28,9 @@ SKILL_DIR = os.path.dirname(HERE)
 FONT_DIR = os.path.join(SKILL_DIR, "fonts")
 
 FONTS = {
-    "kid": "ComingSoon-Regular.ttf",        # thin childlike print (refs 6/7) - default
-    "kid2": "AnnieUseYourTelescope-Regular.ttf",  # narrower kid hand
+    "kid": "SueEllenFrancisco-Regular.ttf", # tall slender diary hand matching ref 3 / ref 6 (default)
+    "kid2": "AnnieUseYourTelescope-Regular.ttf",  # slender casual print
+    "coming": "ComingSoon-Regular.ttf",     # wider childlike print (ref 7 poem)
     "school": "Schoolbell-Regular.ttf",     # rounder kid print
     "round": "Gaegu-Regular.ttf",           # softer round hand
     "indie": "IndieFlower-Regular.ttf",     # loose print
@@ -508,21 +509,21 @@ def text_mask(text: str, font_key: str, px: float, rng, align="center", line_gap
     for li, ln in enumerate(lines):
         lw = measures[li]
         x = pad + {"left": 0, "right": W - 2 * pad - lw}.get(align, (W - 2 * pad - lw) / 2)
-        drift = rng.normal(0, 0.045) * jitter
+        drift = rng.normal(0, 0.025) * jitter
         tgt = layers[li if line_colors else 0]
         for ci, ch in enumerate(ln):
-            s = px * (1 + rng.normal(0, 0.085 * jitter))
+            s = px * (1 + rng.normal(0, 0.045 * jitter))
             f = font(font_key, s)
-            adv = f.getlength(ch) * (tracking if not has_cjk(ch) else 0.98) * (1 + rng.normal(0, 0.05 * jitter))
+            adv = f.getlength(ch) * (tracking if not has_cjk(ch) else 0.98) * (1 + rng.normal(0, 0.03 * jitter))
             if ch.strip():
                 bb = f.getbbox(ch)
                 gw, gh = bb[2] + int(s * 0.5), int(s * 1.6)
                 im = Image.new("L", (max(4, gw), max(4, gh)), 0)
                 ImageDraw.Draw(im).text((int(s * 0.25), int(s * 0.1)), ch, font=f, fill=255)
-                im = im.rotate(rng.normal(0, 6.8 * jitter), resample=Image.BICUBIC, expand=True)
+                im = im.rotate(rng.normal(0, 3.2 * jitter), resample=Image.BICUBIC, expand=True)
                 g = np.asarray(im, np.float32) / 255.0
                 gx = int(x - s * 0.25 - (im.width - gw) / 2)
-                gy = int(y + (asc - s * 1.1) + rng.normal(0, 0.075 * s * jitter) + drift * ci * s * 0.18
+                gy = int(y + (asc - s * 1.1) + rng.normal(0, 0.038 * s * jitter) + drift * ci * s * 0.14
                          - s * 0.1 - (im.height - gh) / 2)
                 x0, y0 = max(0, gx), max(0, gy)
                 x1, y1 = min(W, gx + g.shape[1]), min(Hh, gy + g.shape[0])
@@ -552,8 +553,8 @@ def hand_warp(mask: np.ndarray, px: float, rng, amount: float = 1.0) -> np.ndarr
         sm = cv2.GaussianBlur(n, (0, 0), max(1.5, sig))
         return sm / (float(sm.std()) + 1e-6)
 
-    s1, s2 = max(2.0, px * 0.14), max(4.0, px * 0.42)
-    a1, a2 = amount * px * 0.036, amount * px * 0.028
+    s1, s2 = max(2.2, px * 0.18), max(5.0, px * 0.50)
+    a1, a2 = amount * px * 0.015, amount * px * 0.012
     dx = field(s1) * a1 + field(s2) * a2
     dy = field(s1) * a1 + field(s2) * a2
     gy, gx = np.indices((h, w), dtype=np.float32)

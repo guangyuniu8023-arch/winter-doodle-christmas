@@ -65,12 +65,15 @@ of the photo completely untouched**. Follow these rules strictly:
      `mitten`, `poem`.
    - **Medium / full-body subject in an open scene**: all 8 templates work; `rings` and `human_tree`
      are preferred for upright portraits/couples, while `mitten`, `notes`, `poem`, and `starry` fit wide/scenic poses.
-5. **Shaky hand-drawn lettering (中等手写抖动):** text MUST look scribbled with a finger/crayon on a
-   phone screen — slightly wavy/shaky stems, uneven letter heights, bouncing baselines, gentle random
-   tilt, fibrous brush strokes (like `ref_6_confetti` and `ref_7_poem`). Never neat computer fonts or
-   smooth calligraphy. For guaranteed shaky hand-drawn texture (or Chinese text), ask the image model for
-   `No text or letters.` and stamp the text afterwards with `scripts/make_doodle.py` (which applies a
-   two-scale elastic hand-tremor warp + monoline brush automatically).
+5. **Reference-faithful handwritten lettering:** closely replicate the tall, slender, delicate
+   handwriting in `ref_3_rings.jpg` / `ref_6_confetti.jpg` (tall thin ascenders, cute small lowercase
+   bowls, airy spacing, gentle organic finger-drawn tremor, thin crayon/fluffy texture) — never chunky
+   cartoon fonts or rigid printed type. Let the **image model** write English text directly while looking
+   at the reference image (it reproduces the reference hand far more faithfully); use `make_doodle.py`
+   only for Chinese text or touch-ups (now defaulted to tall slender `SueEllenFrancisco` with subtle hand
+   tremor).
+   - For **`rings` / `human_tree`**: loops MUST be **casually hand-swept, unevenly tilted, asymmetrical
+     open loops** with thin airy semi-transparent fluffy strokes — NEVER neat parallel geometric ovals.
 6. **Multi-photo batch rule (多图不重样 + 优先彩环):** when the user uploads **multiple photos** at once:
    - Inspect **all** photos first and assign **a distinct template to every photo** — never reuse the
      same template, main element, or handwritten phrase across photos in the same set (up to 8 photos;

@@ -59,13 +59,13 @@ Keep the exact aspect ratio and framing of the first image.
 ```
 
 `{TEXT_RULE}`:
-- **English handwritten text (medium hand-tremor wobble):**
+- **English handwritten text (match the reference handwriting!):**
   ```
-  Handwrite "{TEXT}" in {COLOUR} {BRUSH} in the empty {AREA}. Make the handwriting look genuinely
-  scribbled with a finger on a phone screen (matching the reference): medium hand-tremor wobble with
-  slightly shaky curved strokes, mildly uneven letter heights, gently bouncing baselines, slight random
-  tilt per letter, loose uneven spacing, and raw fibrous crayon/fluffy texture — still easily readable,
-  NEVER neat computer typography, clean comic font, or smooth calligraphy.
+  Handwrite "{TEXT}" in {COLOUR} {BRUSH} in the empty {AREA}. Closely match the EXACT tall, slender,
+  delicate handwritten lettering style of the reference image (tall thin upright stems on H/f/k/l/b,
+  small cute round lowercase bowls, airy loose spacing, thin feathery crayon stroke, gentle organic
+  finger-drawn tremor and slightly uneven baseline) — charming and effortless like ref_3_rings and
+  ref_6_confetti, NEVER thick clunky comic font, NEVER distorted/messy, and NEVER rigid printed type.
   ```
 - **No text** (when stamping Chinese / extra-wobbly text afterwards with `make_doodle.py`):
   `No text or letters.`
@@ -74,8 +74,8 @@ Keep the exact aspect ratio and framing of the first image.
 
 | template | reference image | `{DOODLES}` |
 |---|---|---|
-| `rings` ⭐ | `assets/style-refs/ref_3_rings.jpg` | **signature colourful fluffy rings:** 5–6 thin, slightly wobbly fluffy crayon loops in pink, green, pink, yellow, blue and white spiralling loosely around the subject(s) from chest down to feet, with crisp 3D wrap occlusion (the back half of each loop disappears naturally behind the body, the front half passes across the front), plus 3 soft fluffy white snowflakes perched on the loops |
-| `human_tree` ⭐ | `assets/style-refs/ref_3_rings.jpg` | **signature "human Christmas tree":** 5–6 thin, slightly wobbly fluffy crayon loops in grass green, soft pink, butter yellow, sky blue and white spiralling around the subject(s) from shoulders down to feet — clearly narrower at the top and wider toward the bottom in a playful conical Christmas-tree shape — with crisp 3D wrap occlusion (back half hidden behind the body, front half crossing in front), **one soft glowing pale-yellow fuzzy five-pointed star floating right above the head** as a tree topper, plus 2–3 fluffy white snowflakes and 3–4 tiny soft red/yellow fuzzy ornament dots perched along the loops |
+| `rings` ⭐ | `assets/style-refs/ref_3_rings.jpg` | **signature colourful fluffy rings:** 5–6 thin, airy, semi-transparent fluffy crayon loops in pink, green, pink, yellow, blue and white drawn casually freehand around the subject(s) from chest down to feet — **NEVER neat parallel horizontal ovals or geometric hula-hoops!** Every loop tilts at a slightly different casual angle, bulges asymmetrically with uneven left/right overhangs, has gently wavy hand-swept curves and loose open tapered ends, with crisp 3D wrap occlusion (back half hidden naturally behind the body, front half crossing in front), plus 3 soft fluffy white snowflakes perched on the loops |
+| `human_tree` ⭐ | `assets/style-refs/ref_3_rings.jpg` | **signature "human Christmas tree":** 5–6 thin, airy, semi-transparent fluffy crayon loops in grass green, soft pink, butter yellow, sky blue and white swept casually freehand around the subject(s) from shoulders down to feet — **NEVER neat geometric ovals!** Each loop tilts at its own casual hand-drawn angle with loose open ends and organic waves, while overall tapering narrower near the shoulders and wider toward the feet in a playful conical Christmas-tree silhouette, with crisp 3D wrap occlusion (back half hidden behind the body, front half crossing in front), **one soft glowing pale-yellow hand-drawn fuzzy star floating lightly above the head** as a tree topper, plus 2–3 fluffy white snowflakes and 3–4 tiny soft red/yellow fuzzy ornament dots perched along the loops |
 | `mitten` | `assets/style-refs/ref_2_mitten.jpg` | a giant soft cloudy-white fluffy outline of a mitten framing the subject(s) with a blue knitted cuff at the bottom edge, 5–6 soft airbrushed blue polka dots and 4–5 small white fuzzy dots inside the empty space of the mitten (not on the people's clothes), one blue fluffy snowflake, and one sketchy white heart outline in an empty upper corner |
 | `notes` | `assets/style-refs/ref_4_notes.jpg` | a loose upward trail of 7–9 small glowing white hand-drawn music notes rising from {HAND/MOUTH} into the empty upper space, plus 3 tiny blue crayon asterisks near the bottom |
 | `snowfall` | `assets/style-refs/ref_5_snowfall.jpg` | soft out-of-focus white bokeh snowflakes of varied sizes drifting gently across the frame (keeping the face completely clear), 2–3 pale glowing six-pointed stars in the upper corners, plus one tiny snowflake doodle and a tiny yellow circle next to the title |

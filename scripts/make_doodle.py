@@ -336,15 +336,21 @@ def look_rings(c: Ctx, primary=True):
     rings = []
     cx = (S[0] + S[2]) / 2
     for i, y in enumerate(np.linspace(ya, yb, n)):
-        rcx = float(cx + rng.normal(0, 0.03) * sw)
-        rx = min(sw / 2 * rng.uniform(1.05, 1.55), rcx - 0.03, 0.97 - rcx)
-        rings.append({"y": float(y + rng.normal(0, 0.01)), "cx": rcx,
-                      "rx": float(rx), "ry": float(rx * c.W / c.H * rng.uniform(0.07, 0.14)),
-                      "a0": float(rng.uniform(0, 2 * math.pi)), "sweep": float(rng.uniform(1.55, 2.25) * math.pi),
-                      "tilt": float(rng.uniform(-0.08, 0.08)), "grow": float(rng.uniform(0.0, 0.12)),
-                      "egg": float(rng.uniform(0.0, 0.1)), "egg_phase": float(rng.uniform(0, 6.28)),
-                      "drift": float(rng.uniform(0.15, 0.6)), "color": RING_COLORS[i % len(RING_COLORS)]})
-    els = [{"type": "rings", "rings": rings, "brush": "fluffy", "width": 1.0, "wrap": True, "subject_box": S}]
+        rcx = float(cx + rng.normal(0, 0.045) * sw)
+        rx = min(sw / 2 * rng.uniform(1.05, 1.52), rcx - 0.03, 0.97 - rcx)
+        sign = 1 if i % 2 == 0 else -1
+        # loosely hand-swept open loop: alternating noticeable tilt, uneven bulge, wavy front arc
+        rings.append({"y": float(y + rng.normal(0, 0.014)), "cx": rcx,
+                      "rx": float(rx), "ry": float(rx * c.W / c.H * rng.uniform(0.08, 0.16)),
+                      "a0": float(rng.uniform(-0.4, 1.2) + (0 if i % 2 == 0 else math.pi)),
+                      "sweep": float(rng.uniform(1.28, 1.88) * math.pi),
+                      "tilt": float(sign * rng.uniform(0.06, 0.16)),
+                      "grow": float(rng.uniform(0.04, 0.16)),
+                      "egg": float(rng.uniform(0.07, 0.18)), "egg_phase": float(rng.uniform(0, 6.28)),
+                      "wave": float(rng.uniform(0.12, 0.32)), "wave_phase": float(rng.uniform(0, 6.28)),
+                      "drift": float(rng.uniform(0.25, 0.75) * sign), "color": RING_COLORS[i % len(RING_COLORS)]})
+    els = [{"type": "rings", "rings": rings, "brush": "fluffy", "width": 0.85, "opacity": 0.84,
+            "wobble": 1.6, "wrap": True, "subject_box": S}]
     for r in rings:
         c.occupy([r["cx"] - r["rx"], r["y"] - r["ry"], r["cx"] + r["rx"], r["y"] + r["ry"]], grow=0)
     for k, i in enumerate(sorted(rng.choice(n, size=min(3, n), replace=False))):
@@ -357,7 +363,7 @@ def look_rings(c: Ctx, primary=True):
         txt = c.text if c.text is not None else DEFAULT_TEXT["rings"]
         if txt:
             lc = [WHITE if ln.strip() in ("&", "+", "and") else BLUE for ln in txt.split("\n")]
-            els += text_free(c, txt, "kid", "crayon", BLUE, 0.055, 0.42, line_colors=lc,
+            els += text_free(c, txt, "kid", "crayon", BLUE, 0.072, 0.42, line_colors=lc,
                              bias=lambda x, y: 0.4 * abs(y - 0.72), extra={"width": 0.85})
     return els
 
@@ -434,7 +440,7 @@ def look_confetti(c: Ctx, primary=True):
         txt = c.text if c.text is not None else DEFAULT_TEXT["confetti"]
         if txt:
             lc = [WHITE if ln.strip() in ("&", "+", "and") else "#73aeea" for ln in txt.split("\n")]
-            els += text_free(c, txt, "kid", "crayon", "#73aeea", 0.065, 0.5, line_colors=lc,
+            els += text_free(c, txt, "kid", "crayon", "#73aeea", 0.08, 0.5, line_colors=lc,
                              bias=lambda x, y: 0.3 * abs(x - 0.5), extra={"width": 0.85})
     for i in range(10):
         s = rng.uniform(0.011, 0.017)
@@ -462,7 +468,7 @@ def look_poem(c: Ctx, primary=True):
         txt = c.text if c.text is not None else DEFAULT_TEXT["poem"]
         if txt:
             cxs = (S[0] + S[2]) / 2
-            t = text_free(c, txt, "kid", "fluffy", PINK, 0.06, 0.4, region=(0, 0, 1, 0.75),
+            t = text_free(c, txt, "coming", "fluffy", PINK, 0.06, 0.4, region=(0, 0, 1, 0.75),
                           bias=lambda x, y: 0.6 * abs(x - cxs) + 0.2 * y, rot=0,
                           extra={"case": "kid", "width": 0.8})
             els += t
@@ -581,16 +587,21 @@ def look_human_tree(c: Ctx, primary=True):
     cx = (S[0] + S[2]) / 2
     for i, y in enumerate(np.linspace(ya, yb, n)):
         t_pos = i / max(1, n - 1)
-        taper = 0.85 + 0.70 * t_pos  # narrower near shoulders, wider near feet like a Christmas tree
-        rcx = float(cx + rng.normal(0, 0.02) * sw)
-        rx = min(sw / 2 * taper * rng.uniform(0.95, 1.08), rcx - 0.03, 0.97 - rcx)
-        rings.append({"y": float(y + rng.normal(0, 0.008)), "cx": rcx,
-                      "rx": float(rx), "ry": float(rx * c.W / c.H * rng.uniform(0.08, 0.13)),
-                      "a0": float(rng.uniform(0, 2 * math.pi)), "sweep": float(rng.uniform(1.65, 2.2) * math.pi),
-                      "tilt": float(rng.uniform(-0.07, 0.07)), "grow": float(rng.uniform(0.03, 0.1)),
-                      "egg": float(rng.uniform(0.0, 0.08)), "egg_phase": float(rng.uniform(0, 6.28)),
-                      "drift": float(rng.uniform(0.2, 0.55)), "color": tree_cols[i % len(tree_cols)]})
-    els = [{"type": "rings", "rings": rings, "brush": "fluffy", "width": 1.05, "wrap": True, "subject_box": S}]
+        taper = 0.82 + 0.74 * t_pos  # narrower near shoulders, wider near feet like a Christmas tree
+        rcx = float(cx + rng.normal(0, 0.038) * sw)
+        rx = min(sw / 2 * taper * rng.uniform(0.92, 1.12), rcx - 0.03, 0.97 - rcx)
+        sign = 1 if i % 2 == 0 else -1
+        rings.append({"y": float(y + rng.normal(0, 0.014)), "cx": rcx,
+                      "rx": float(rx), "ry": float(rx * c.W / c.H * rng.uniform(0.08, 0.16)),
+                      "a0": float(rng.uniform(-0.3, 1.1) + (0 if i % 2 == 0 else math.pi)),
+                      "sweep": float(rng.uniform(1.32, 1.90) * math.pi),
+                      "tilt": float(sign * rng.uniform(0.06, 0.15)),
+                      "grow": float(rng.uniform(0.05, 0.16)),
+                      "egg": float(rng.uniform(0.07, 0.17)), "egg_phase": float(rng.uniform(0, 6.28)),
+                      "wave": float(rng.uniform(0.12, 0.30)), "wave_phase": float(rng.uniform(0, 6.28)),
+                      "drift": float(rng.uniform(0.25, 0.7) * sign), "color": tree_cols[i % len(tree_cols)]})
+    els = [{"type": "rings", "rings": rings, "brush": "fluffy", "width": 0.88, "opacity": 0.85,
+            "wobble": 1.6, "wrap": True, "subject_box": S}]
     for r in rings:
         c.occupy([r["cx"] - r["rx"], r["y"] - r["ry"], r["cx"] + r["rx"], r["y"] + r["ry"]], grow=0)
     # glowing yellow topper star floating right above the subject(s)
@@ -616,7 +627,7 @@ def look_human_tree(c: Ctx, primary=True):
     if primary:
         txt = c.text if c.text is not None else DEFAULT_TEXT["human_tree"]
         if txt:
-            els += text_free(c, txt, "kid", "crayon", BLUE, 0.058, 0.42,
+            els += text_free(c, txt, "kid", "crayon", BLUE, 0.076, 0.42,
                              bias=lambda x, y: 0.35 * abs(y - 0.25), extra={"width": 0.85})
     return els
 
@@ -782,11 +793,15 @@ def render_element(P: dk.Painter, el: dict, rng, subject_mask=None):
             cx, cy = r["cx"] * W, r["y"] * H
             rx, ry = r["rx"] * W, r["ry"] * H
             a = np.linspace(r["a0"], r["a0"] + r["sweep"], int(r["sweep"] / (2 * math.pi) * 260))
-            # slight spiral so the ends don't meet, and a lopsided (egg) outline
+            # loose hand-swept loop: uneven bulge + wavy vertical hand-drift + open non-closing ends
             prog = (a - a[0]) / (2 * math.pi)
-            grow = (1 + r.get("grow", 0.06) * prog) * (1 + r.get("egg", 0.0) * np.cos(a - r.get("egg_phase", 0.0)))
+            ep = r.get("egg_phase", 0.0)
+            grow = (1 + r.get("grow", 0.08) * prog) * (
+                1 + r.get("egg", 0.0) * np.cos(a - ep) + 0.45 * r.get("egg", 0.0) * np.sin(2 * a + ep)
+            )
             x = rx * grow * np.cos(a)
-            y = ry * grow * np.sin(a) + prog * ry * r.get("drift", 0.35)
+            wave = r.get("wave", 0.0) * ry * np.sin(2.3 * a + r.get("wave_phase", 0.0))
+            y = ry * grow * np.sin(a) + prog * ry * r.get("drift", 0.35) + wave
             ct, st = math.cos(r.get("tilt", 0)), math.sin(r.get("tilt", 0))
             pts = np.stack([cx + x * ct - y * st, cy + x * st + y * ct], 1)
             g_front, g_back = dk.Geo(), dk.Geo()
