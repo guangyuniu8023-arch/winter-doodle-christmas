@@ -1,0 +1,8 @@
+{
+ "look": "confetti",
+ "hats": [[0.41, 0.26, 0.62, 0.48]],
+ "text": "Merry Christmas\n&\nstay cozy",
+ "elements": [
+  {"type": "gift", "at": [0.12, 0.93], "size": 0.06, "brush": "crayon", "color": "#e8545e", "accent": "#f6d55c"}
+ ]
+}

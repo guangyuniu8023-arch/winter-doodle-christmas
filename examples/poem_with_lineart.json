@@ -1,0 +1,9 @@
+{
+ "look": ["poem"],
+ "subjects": [[0.31, 0.47, 0.52, 0.91], [0.46, 0.48, 0.69, 0.91]],
+ "text": "Winter\nSnow\nLove\nWhite\ndream",
+ "elements": [
+  {"type": "image", "src": "examples/lineart_reindeer.jpg", "box": [0.73, 0.38, 0.96, 0.6],
+   "brush": "crayon", "color": "#4f86d8", "flip": true}
+ ]
+}

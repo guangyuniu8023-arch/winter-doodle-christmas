@@ -1,0 +1,7 @@
+{
+ "look": ["rings", "confetti"],
+ "subjects": [[0.31, 0.47, 0.52, 0.91], [0.46, 0.48, 0.69, 0.91]],
+ "text": "Have fun, be silly\n&\nkeep warm",
+ "extras": ["gift", "candy_cane"],
+ "grade": "auto"
+}
