@@ -2,14 +2,14 @@
 name: winter-doodle-christmas
 description: >-
   Add hand-drawn winter / Christmas doodles on top of any photo in the exact cohesive
-  "fluffy crayon + soft marker" sticker-app aesthetic of the 8 reference photos (毛绒笔/棉花笔/蜡笔/
-  白色马克笔/柔光): one restrained visual theme per photo (white house outline, giant cotton mitten,
-  coloured crayon rings wrapped round the body, rising music notes, bokeh first snow, crayon phrase
-  with pastel dots, pink stacked words + staff + trees, or glowing stars + thin script).
-  Uses the image-generation/editing model to paint the doodles naturally with the chosen reference
-  as style guide, then runs scripts/restore_original.py to restore every non-doodle pixel and all
-  faces back to the exact original photograph. Includes a pure-script fallback (make_doodle.py) for
-  text touch-ups or offline rendering. Use for requests like 「给照片加圣诞涂鸦」,
+  "fluffy crayon + soft marker" sticker-app aesthetic of the reference photos (毛绒笔/棉花笔/蜡笔/
+  柔光): one restrained visual template per photo — featuring signature coloured fluffy crayon rings
+  and "human Christmas tree" wrapped-line spirals around the subject, plus giant cotton mitten,
+  rising music notes, bokeh first snow, crayon phrase with pastel dots, pink stacked words + staff +
+  trees, or glowing stars + thin script. Uses the image-generation/editing model to paint the doodles
+  naturally with the chosen reference as style guide, then runs scripts/restore_original.py to restore
+  every non-doodle pixel and all faces back to the exact original photograph. Includes a pure-script
+  fallback (make_doodle.py) with shaky hand-drawn lettering. Use for requests like 「给照片加圣诞涂鸦」,
   「加和参考图一样的笔触和圣诞小元素」, 「冬日手绘涂鸦」, "add Christmas doodles to my photo".
 license: "MIT"
 ---
@@ -39,38 +39,54 @@ of the photo completely untouched**. Follow these rules strictly:
    never stack `mitten` + `snowfall` or `rings` + `confetti`) unless the user explicitly asks. When in
    doubt, strictly pick one of the 8 templates as-is and add nothing extra.
 2. **CLOSED ELEMENT WHITELIST — NEVER draw anything outside this list:**
-   - **Reference-native elements (11 types, from the 8 templates):** white house outline, cotton mitten
-     frame, coloured crayon rings, music notes / five-line staff, bokeh snowfall, snowflakes, stars,
-     fuzzy dots, asterisks / crosses / tiny rings / pen curls, hand-drawn heart, crayon Christmas tree.
+   - **Template-native elements (10 types):** coloured fluffy crayon rings / conical human-tree spiral,
+     cotton mitten frame, music notes / five-line staff, bokeh snowfall, snowflakes, stars, fuzzy dots,
+     asterisks / crosses / tiny rings / pen curls, hand-drawn heart, crayon Christmas tree.
    - **Core Christmas extras (ONLY 4 allowed, off by default, max 1–2 only when requested):**
      `santa_hat` (fluffy red-white Santa hat), `gift` (crayon gift box), `candy_cane` (red-white candy
      cane), `snowman` (simple white snowman).
-   - **STRICTLY FORBIDDEN:** anything outside the whitelist above (no reindeer, antlers, gingerbread men,
-     cocoa mugs, bells, stockings, wreaths, fairy lights, hanging baubles, scarves, holly, cartoon
-     characters, emojis, 3D glossy stickers, or improvised props).
+   - **STRICTLY FORBIDDEN:** white house outlines (`house` is removed), plus anything outside the
+     whitelist above (no reindeer, antlers, gingerbread men, cocoa mugs, bells, stockings, wreaths,
+     fairy lights, hanging baubles, scarves, holly, cartoon characters, emojis, 3D glossy stickers,
+     or improvised props).
 3. **Never stack conflicting elements:**
-   - Never put a Santa hat on top of a frame template (`house` or `mitten`).
+   - Never put a Santa hat on top of `mitten` or `human_tree` (the hat collides with the mitten top or
+     the tree topper star).
    - Never cover faces, eyes, or key props (such as a flower bouquet or a pet's face).
-4. **Match the template to the photo's framing (never force a frame onto a close-up):**
-   - **Close-up / half-body portrait** (subject > 45% width, or head near the top `y0 < 0.25`, e.g.
-     selfie, holding flowers, café portrait): **ONLY** pick `snowfall`, `confetti`, or `starry` (or
-     `rings` only if clear torso + space on both sides). **FORBIDDEN**: `mitten`, `house`, `poem`.
-   - **Medium / full-body subject in an open scene**: all 8 templates work; `house`, `mitten`, `rings`,
-     `notes`, `poem`, and `starry` shine here.
+4. **Match the template to the photo's framing (and prefer `rings` / `human_tree` whenever it fits!):**
+   - **Signature / preferred templates — `rings`（彩色毛绒圆环）& `human_tree`（人形圣诞树）:**
+     whenever the photo shows an upright person, hugging couple, or sitting pet with visible torso/body
+     and breathing room on both sides (works for both full-body and medium/half-body portraits!),
+     **`rings` or `human_tree` is the top-priority default choice** (choose `human_tree` for a playful
+     Christmas-tree cone + glowing star above the head, or `rings` for the classic `ref_3_rings` wrap)
+     unless the user asks for another template or another framing clearly fits better.
+   - **Close-up / tight half-body portrait** (subject > 45% width, or head near the top `y0 < 0.25`):
+     pick `rings` (if torso + side margins exist), `snowfall`, `confetti`, or `starry`. **FORBIDDEN**:
+     `mitten`, `poem`.
+   - **Medium / full-body subject in an open scene**: all 8 templates work; `rings` and `human_tree`
+     are preferred for upright portraits/couples, while `mitten`, `notes`, `poem`, and `starry` fit wide/scenic poses.
 5. **Shaky hand-drawn lettering (中等手写抖动):** text MUST look scribbled with a finger/crayon on a
    phone screen — slightly wavy/shaky stems, uneven letter heights, bouncing baselines, gentle random
    tilt, fibrous brush strokes (like `ref_6_confetti` and `ref_7_poem`). Never neat computer fonts or
    smooth calligraphy. For guaranteed shaky hand-drawn texture (or Chinese text), ask the image model for
    `No text or letters.` and stamp the text afterwards with `scripts/make_doodle.py` (which applies a
    two-scale elastic hand-tremor warp + monoline brush automatically).
+6. **Multi-photo batch rule (多图不重样 + 优先彩环):** when the user uploads **multiple photos** at once:
+   - Inspect **all** photos first and assign **a distinct template to every photo** — never reuse the
+     same template, main element, or handwritten phrase across photos in the same set (up to 8 photos;
+     only wrap around if > 8).
+   - **Priority allocation:** first pick the best full-body or medium-shot upright photo(s) with side
+     breathing room for **`rings`** (and a second suitable full-body/medium upright shot for
+     **`human_tree`**), then assign each remaining photo its best **unused** template matching its
+     framing (`snowfall`, `confetti`, `starry`, `notes`, `poem`, `mitten`).
 
-## The 8 looks (1 per reference — pick ONE)
+## The 8 templates (pick ONE — `rings` & `human_tree` preferred!)
 
 | `look` | Reference file | What it draws (nothing more!) | Best for |
 |---|---|---|---|
-| `house` | `assets/style-refs/ref_1_house.jpg` | white marker house outline framing the subjects (+chimney smoke, window, door), 2–3 sketchy stars with red zig-zag, tiny `*` `x` (no text) | full-body 1–3 people/pet standing with generous margin on left, right, and top |
+| `rings` ⭐ | `assets/style-refs/ref_3_rings.jpg` | **signature colourful fluffy rings:** 5–6 thin irregular fluffy crayon rings spiralling round the body from chest to feet (back half hidden behind body, front half in front), 3 white fluffy snowflakes perched on the rings, 1 shaky blue crayon phrase (`&` in white) | **preferred default** for any upright person, hugging couple, or pet with visible torso and space on both sides |
+| `human_tree` ⭐ | `assets/style-refs/ref_3_rings.jpg` | **signature "human Christmas tree":** 5–6 conical fluffy crayon rings (green, pink, yellow, blue, white) spiralling round the body — narrower at shoulders, wider toward feet — with 3D front/back occlusion, **one glowing pale-yellow fuzzy star hovering right above the head** as a tree topper, 2–3 white snowflakes & tiny ornament dots on the rings, 1 shaky crayon phrase | **preferred Christmas default** for upright standing/hugging people or pets with space above the head and on both sides |
 | `mitten` | `assets/style-refs/ref_2_mitten.jpg` | giant soft white cotton mitten around the subjects + blue knitted cuff, ~6 airbrushed blue polka dots & white dots (off clothes), 1 blue snowflake, 1 white heart with caps text | small/medium full-body subjects in an open landscape (never close-ups) |
-| `rings` | `assets/style-refs/ref_3_rings.jpg` | 5–6 thin irregular fluffy crayon rings wrapped round the body (back half hidden behind people, front half in front), 3 white snowflakes on the rings, 1 blue crayon phrase (`&` in white) | upright person or hugging couple with space on both sides of the body |
 | `notes` | `assets/style-refs/ref_4_notes.jpg` | loose trail of white glowing music notes rising from a raised hand/mouth, 1 bottom line of chalk text + 3 blue asterisks | someone singing, throwing snow, or raising a hand with empty sky above |
 | `snowfall` | `assets/style-refs/ref_5_snowfall.jpg` | soft bokeh snowflakes of varied sizes, 2–3 pale glowing 6-point stars, 1 short chalk title (`first snow` / `初雪`) + tiny snowflake & yellow ring | close-up portraits, indoor/night/flash shots |
 | `confetti` | `assets/style-refs/ref_6_confetti.jpg` | 1 short blue crayon phrase in open space, ~8 tiny pastel fuzzy dots, 2 small crayon snowflakes, 1 small yellow star | calm open scenes OR close-up portraits with one clean empty area |
@@ -87,7 +103,7 @@ of the photo completely untouched**. Follow these rules strictly:
 2. **Pick ONE look** from the table above (strictly honour the close-up vs. full-body rule). If the
    user named a reference ("像第三张那样" → `rings`) or requested specific Christmas motifs ("加个圣诞帽"),
    follow their request while keeping everything else sparse.
-3. **Choose short handwritten text** (if the look uses text; skip for `house` unless requested):
+3. **Choose short handwritten text** (if the look uses text):
    - Use user-supplied text verbatim.
    - Otherwise write a warm, playful short English phrase (2–8 words): e.g. `Have fun, be silly & keep warm`,
      `WOULD LIKE TO SPEND THIS WINTER WITH YOU`, `first snow`, `stay cozy`, or `Winter / Snow / Love / White / dream`.

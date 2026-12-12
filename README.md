@@ -9,12 +9,12 @@
 
 ![preview](assets/preview_ai_mode.jpg)
 
-## 8 种风格（每张图只选 1 种）
+## 8 种固定模板（每张图只选 1 种，严禁白名单外自由发挥）
 
-- `house`（白线小房子框）· `mitten`（棉花笔大手套框）· `rings`（彩色毛绒圆环绕身）· `notes`（上升音符）
-- `snowfall`（柔光光斑初雪）· `confetti`（蜡笔短句 + 少量彩点）· `poem`（粉色毛绒诗句 + 五线谱 + 圣诞树）· `starry`（柔光星星 + 细笔花体）
+- **`rings` ⭐（彩色毛绒圆环绕身）** · **`human_tree` ⭐（人形圣诞树：上窄下宽毛绒彩线绕身 + 头顶柔光黄星 + 雪花彩点）**
+- `mitten`（棉花笔大手套框）· `notes`（上升音符）· `snowfall`（柔光光斑初雪）· `confetti`（抖动蜡笔短句 + 少量彩点）· `poem`（粉色毛绒词串 + 五线谱 + 圣诞树）· `starry`（柔光星星 + 细笔花体）
 
-> 近景半身人像只选 `snowfall`、`confetti`、`starry`（或两侧留白够时选 `rings`），不套 `mitten` / `house` / `poem`。
+> 小房子模板已移除；直立人像/情侣/宠物优先推荐 `rings` 或 `human_tree`；近景半身人像不套 `mitten` / `poem`。核心可选圣诞点缀仅限 4 个（`santa_hat`、`gift`、`candy_cane`、`snowman`）。
 
 ## 脚本使用
 

@@ -6,9 +6,15 @@ exact original photo back everywhere outside the doodle strokes — including al
 
 ## Step-by-step
 
-1. Inspect the photo and pick **EXACTLY ONE template** from the 8 looks below (respect close-up vs.
-   full-body framing: close-up portraits → `snowfall`, `confetti`, or `starry`; never `mitten`, `house`,
-   or `poem`). When in doubt, use the template cleanly as-is with **zero** extra Christmas items.
+1. Inspect the photo (or **all** photos first if multiple are uploaded) and pick **EXACTLY ONE template**
+   per photo from the 8 templates below:
+   - **Multi-photo rule:** every photo in a batch MUST use a **different** template and different
+     handwritten text (never repeat elements across a set). First allocate **`rings`** (and
+     **`human_tree`** if a second upright full-body/medium shot fits) to the best full-body/medium-shot
+     photo(s) with side breathing room, then match each remaining photo to its best unused template.
+   - **Single-photo framing:** prefer `rings` or `human_tree` for upright full-body/medium shots with
+     side room; tight close-up portraits → `snowfall`, `confetti`, or `starry`; never `mitten` or `poem`
+     on close-ups. When in doubt, use the template cleanly as-is with **zero** extra Christmas items.
 2. Call the image-editing model with:
    - **Image 1:** the user's original photo (the base to edit),
    - **Image 2:** the single matching reference image from `assets/style-refs/` (style reference only),
@@ -61,16 +67,16 @@ Keep the exact aspect ratio and framing of the first image.
   tilt per letter, loose uneven spacing, and raw fibrous crayon/fluffy texture — still easily readable,
   NEVER neat computer typography, clean comic font, or smooth calligraphy.
   ```
-- **No text** (for `house`, or when stamping Chinese / extra-wobbly text afterwards with `make_doodle.py`):
+- **No text** (when stamping Chinese / extra-wobbly text afterwards with `make_doodle.py`):
   `No text or letters.`
 
-## The 8 fixed templates (pick ONE row)
+## The 8 fixed templates (pick ONE row — `rings` & `human_tree` preferred!)
 
 | template | reference image | `{DOODLES}` |
 |---|---|---|
-| `house` | `assets/style-refs/ref_1_house.jpg` | a big clean white marker outline of a simple little house drawn around the subject(s), roof comfortably above their heads, walls running down to the bottom edge, a small chimney with a tiny smoke loop, a tiny window and door; 2–3 sketchy white star outlines with a small red zig-zag inside in the empty corners, plus 3–4 tiny white asterisks and crosses |
+| `rings` ⭐ | `assets/style-refs/ref_3_rings.jpg` | **signature colourful fluffy rings:** 5–6 thin, slightly wobbly fluffy crayon loops in pink, green, pink, yellow, blue and white spiralling loosely around the subject(s) from chest down to feet, with crisp 3D wrap occlusion (the back half of each loop disappears naturally behind the body, the front half passes across the front), plus 3 soft fluffy white snowflakes perched on the loops |
+| `human_tree` ⭐ | `assets/style-refs/ref_3_rings.jpg` | **signature "human Christmas tree":** 5–6 thin, slightly wobbly fluffy crayon loops in grass green, soft pink, butter yellow, sky blue and white spiralling around the subject(s) from shoulders down to feet — clearly narrower at the top and wider toward the bottom in a playful conical Christmas-tree shape — with crisp 3D wrap occlusion (back half hidden behind the body, front half crossing in front), **one soft glowing pale-yellow fuzzy five-pointed star floating right above the head** as a tree topper, plus 2–3 fluffy white snowflakes and 3–4 tiny soft red/yellow fuzzy ornament dots perched along the loops |
 | `mitten` | `assets/style-refs/ref_2_mitten.jpg` | a giant soft cloudy-white fluffy outline of a mitten framing the subject(s) with a blue knitted cuff at the bottom edge, 5–6 soft airbrushed blue polka dots and 4–5 small white fuzzy dots inside the empty space of the mitten (not on the people's clothes), one blue fluffy snowflake, and one sketchy white heart outline in an empty upper corner |
-| `rings` | `assets/style-refs/ref_3_rings.jpg` | 5–6 thin irregular fluffy crayon rings in pink, green, pink, yellow, blue and white loosely spiralling around the subject(s) from chest to feet (the back half of each ring goes naturally behind their bodies, the front half passes in front), plus 3 soft fluffy white snowflakes sitting on the rings |
 | `notes` | `assets/style-refs/ref_4_notes.jpg` | a loose upward trail of 7–9 small glowing white hand-drawn music notes rising from {HAND/MOUTH} into the empty upper space, plus 3 tiny blue crayon asterisks near the bottom |
 | `snowfall` | `assets/style-refs/ref_5_snowfall.jpg` | soft out-of-focus white bokeh snowflakes of varied sizes drifting gently across the frame (keeping the face completely clear), 2–3 pale glowing six-pointed stars in the upper corners, plus one tiny snowflake doodle and a tiny yellow circle next to the title |
 | `confetti` | `assets/style-refs/ref_6_confetti.jpg` | 6–8 tiny soft pastel fuzzy dots (pink, green, yellow, blue) lightly scattered in empty areas, 2 small crayon snowflakes (green and blue), and 1 small fuzzy pale-yellow star |
@@ -82,7 +88,7 @@ Keep the exact aspect ratio and framing of the first image.
 Only append **at most 1–2** of these 4 motifs when the user asks for Christmas elements (all drawn in
 the exact same naive fluffy-crayon / cotton-marker brush, never glossy or 3D):
 
-1. **Santa hat (`santa_hat`)** *(only on a front/side head; NEVER combined with `house` or `mitten`)*:
+1. **Santa hat (`santa_hat`)** *(only on a front/side head; NEVER combined with `mitten` or `human_tree`)*:
    `one naive fluffy red-and-white crayon Santa hat sitting lightly on the person's head (not covering the eyes)`
 2. **Gift box (`gift`)**:
    `one small wobbly crayon gift box with a loose yellow ribbon bow in an empty corner`

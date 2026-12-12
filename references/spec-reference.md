@@ -8,10 +8,10 @@ is the radius, so a shape is about `2 × size` across. Colours are hex strings.
 
 | key | type | meaning |
 |---|---|---|
-| `look` | string or `"auto"` | ONE look: `house mitten rings notes snowfall confetti poem starry` (prefer 1 single look; passing a 2-item list is only for explicit user combos). |
+| `look` | string or `"auto"` | ONE template: `rings human_tree mitten notes snowfall confetti poem starry` (prefer `rings` / `human_tree` for upright subjects). |
 | `subjects` | list of `[x0,y0,x1,y1]` | people / pets, head to feet. Strongly recommended. Default: derived from detected faces. |
 | `faces` | list of boxes | override face detection (faces are never covered by auto-placed doodles). |
-| `hats` | list of head boxes | optional (omit by default): puts a Santa hat on each head; never combine with `house`/`mitten`. |
+| `hats` | list of head boxes | optional (omit by default): puts a Santa hat on each head; never combine with `mitten`/`human_tree`. |
 | `anchor` | `[x, y]` | where the `notes` trail starts (hand / mouth). |
 | `text` | string | handwritten text, `\n` = new line, `""` = none, `|` separates per-person blocks in `starry`. |
 | `extras` | list | optional (omit by default): strict whitelist of 4 core Christmas extras (`santa_hat gift candy_cane snowman`) + template basics (`tree star snowflake`). |

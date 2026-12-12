@@ -45,9 +45,9 @@ def main():
     sb = ";".join(",".join(f"{v:.3f}" for v in b) for b in subs)
     reindeer = os.path.join(SKILL, "examples", "lineart_reindeer.jpg")
     jobs = {
-        "house": ["--look", "house"],
-        "mitten": ["--look", "mitten"],
         "rings": ["--look", "rings", "--extras", "gift"],
+        "human_tree": ["--look", "human_tree"],
+        "mitten": ["--look", "mitten"],
         "notes": ["--look", "notes", "--text", "送给我身处冬天的朋友"],
         "snowfall": ["--look", "snowfall", "--text", "初雪"],
         "confetti": ["--look", "confetti", "--extras", "tree,candy_cane,snowman"],

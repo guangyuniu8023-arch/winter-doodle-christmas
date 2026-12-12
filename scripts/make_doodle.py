@@ -42,16 +42,16 @@ WHITE, PINK, BLUE, GREEN, YELLOW, RED = "#ffffff", "#e8679a", "#5b9be6", "#45bf5
 PASTELS = ["#f59ab5", "#5ccf6a", "#f6e36b", "#7fb6f0"]
 RING_COLORS = ["#e77fb0", "#3fb84a", "#e0609e", "#f2df4b", "#5b9fe8", "#ffffff"]
 
-LOOK_GRADE = {"house": "film", "mitten": "soft", "rings": "none", "notes": "soft", "snowfall": "icy",
+LOOK_GRADE = {"mitten": "soft", "rings": "none", "human_tree": "none", "notes": "soft", "snowfall": "icy",
               "confetti": "none", "poem": "dreamy", "starry": "soft"}
 # brush + colour mode used for Christmas extras inside each look
-LOOK_XMAS = {"house": ("marker", True), "mitten": ("fluffy", False), "rings": ("crayon", False),
+LOOK_XMAS = {"mitten": ("fluffy", False), "rings": ("crayon", False), "human_tree": ("crayon", False),
              "notes": ("marker", True), "snowfall": ("fluffy", False), "confetti": ("crayon", False),
              "poem": ("crayon", False), "starry": ("marker", True)}
 DEFAULT_TEXT = {
-    "house": None,
     "mitten": "WOULD LIKE TO\nSPEND THIS\nWINTER\nWITH YOU",
     "rings": "Have fun, be silly\n&\nkeep warm",
+    "human_tree": "Merry\nChristmas",
     "notes": "Merry Christmas, my friend",
     "snowfall": "first snow",
     "confetti": "Have fun, be silly\n&\nkeep warm",
@@ -566,12 +566,67 @@ def look_starry(c: Ctx, primary=True):
     return els
 
 
-LOOKS = {"house": look_house, "mitten": look_mitten, "rings": look_rings, "notes": look_notes,
+def look_human_tree(c: Ctx, primary=True):
+    """Human Christmas tree: conical top-narrower/bottom-wider fluffy crayon rings wrapped around
+    the body (with 3D occlusion), a glowing yellow topper star above the head, and tiny ornaments."""
+    S, rng = c.S, c.rng
+    sw, sh = S[2] - S[0], S[3] - S[1]
+    ya = (max(f[3] for f in c.faces) + 0.025) if c.faces else (S[1] + 0.22 * sh)
+    yb = S[3] - 0.025
+    if yb - ya < 0.14:
+        ya, yb = S[1] + 0.25 * sh, S[3]
+    n = 6 if (yb - ya) > 0.28 else 5
+    tree_cols = ["#45bf55", "#e8679a", "#f3df55", "#45bf55", "#5b9be6", "#ffffff"]
+    rings = []
+    cx = (S[0] + S[2]) / 2
+    for i, y in enumerate(np.linspace(ya, yb, n)):
+        t_pos = i / max(1, n - 1)
+        taper = 0.85 + 0.70 * t_pos  # narrower near shoulders, wider near feet like a Christmas tree
+        rcx = float(cx + rng.normal(0, 0.02) * sw)
+        rx = min(sw / 2 * taper * rng.uniform(0.95, 1.08), rcx - 0.03, 0.97 - rcx)
+        rings.append({"y": float(y + rng.normal(0, 0.008)), "cx": rcx,
+                      "rx": float(rx), "ry": float(rx * c.W / c.H * rng.uniform(0.08, 0.13)),
+                      "a0": float(rng.uniform(0, 2 * math.pi)), "sweep": float(rng.uniform(1.65, 2.2) * math.pi),
+                      "tilt": float(rng.uniform(-0.07, 0.07)), "grow": float(rng.uniform(0.03, 0.1)),
+                      "egg": float(rng.uniform(0.0, 0.08)), "egg_phase": float(rng.uniform(0, 6.28)),
+                      "drift": float(rng.uniform(0.2, 0.55)), "color": tree_cols[i % len(tree_cols)]})
+    els = [{"type": "rings", "rings": rings, "brush": "fluffy", "width": 1.05, "wrap": True, "subject_box": S}]
+    for r in rings:
+        c.occupy([r["cx"] - r["rx"], r["y"] - r["ry"], r["cx"] + r["rx"], r["y"] + r["ry"]], grow=0)
+    # glowing yellow topper star floating right above the subject(s)
+    top_y = max(0.06, S[1] - c.ny(0.055))
+    star_s = rng.uniform(0.042, 0.052)
+    els.append({"type": "star", "at": [cx, top_y], "size": star_s, "brush": "glow", "color": "#fff08a",
+                "opts": {"filled": True, "inner": 0.45}, "rot": float(rng.uniform(-12, 12))})
+    c.occupy([cx - c.nx(star_s), top_y - c.ny(star_s), cx + c.nx(star_s), top_y + c.ny(star_s)], grow=0.01)
+    # 3 white snowflakes + 4 tiny festive dots perched along the spiral rings
+    for k, i in enumerate(sorted(rng.choice(n, size=min(3, n), replace=False))):
+        r = rings[i]
+        side = -1 if k % 2 == 0 else 1
+        els.append({"type": "snowflake", "at": [r["cx"] + side * r["rx"] * rng.uniform(0.55, 0.88),
+                                                r["y"] - r["ry"] * 0.2],
+                    "size": rng.uniform(0.036, 0.046), "brush": "cotton", "color": WHITE, "width": 1.0})
+    dot_cols = [RED, YELLOW, PINK, BLUE]
+    for k in range(min(4, n)):
+        r = rings[(k + 1) % n]
+        side = 1 if k % 2 == 0 else -1
+        els.append({"type": "dot", "at": [r["cx"] + side * r["rx"] * rng.uniform(0.3, 0.8),
+                                          r["y"] + r["ry"] * 0.35],
+                    "size": rng.uniform(0.011, 0.015), "brush": "airbrush", "color": dot_cols[k % 4]})
+    if primary:
+        txt = c.text if c.text is not None else DEFAULT_TEXT["human_tree"]
+        if txt:
+            els += text_free(c, txt, "kid", "crayon", BLUE, 0.058, 0.42,
+                             bias=lambda x, y: 0.35 * abs(y - 0.25), extra={"width": 0.85})
+    return els
+
+
+LOOKS = {"rings": look_rings, "human_tree": look_human_tree, "mitten": look_mitten, "notes": look_notes,
          "snowfall": look_snowfall, "confetti": look_confetti, "poem": look_poem, "starry": look_starry}
 
 
 def auto_look(c: Ctx, rgb: np.ndarray | None = None):
-    """Pick ONE single look matching the framing (never stack two looks automatically)."""
+    """Pick ONE single look matching the framing (prefer rings / human_tree for upright subjects)."""
     S = c.S
     sw, sh = S[2] - S[0], S[3] - S[1]
     area = sw * sh
@@ -580,20 +635,18 @@ def auto_look(c: Ctx, rgb: np.ndarray | None = None):
     face_area = max(((f[2] - f[0]) * (f[3] - f[1]) for f in c.faces), default=0.0)
     is_closeup = face_area > 0.035 or sw > 0.55 or S[1] < 0.24 or area > 0.38
     if is_closeup:
-        mean_lum = float(rgb.mean() / 255.0) if rgb is not None else 0.5
-        if mean_lum < 0.48:
-            return ["snowfall"]
         if sw < 0.62 and S[3] > 0.8 and c.faces and max(f[3] for f in c.faces) < 0.62:
             return ["rings"]
-        return ["confetti"]
+        mean_lum = float(rgb.mean() / 255.0) if rgb is not None else 0.5
+        return ["snowfall"] if mean_lum < 0.48 else ["confetti"]
+    if S[3] > 0.78 and sw < 0.55 and S[1] > 0.22:
+        return ["rings"]
     if S[1] > 0.42 and sky > 0.58:
         return ["poem"]
     if n >= 2 and area < 0.26:
         return ["starry"]
     if area < 0.24 and S[1] > 0.3:
         return ["mitten"]
-    if S[3] > 0.8 and S[1] > 0.25:
-        return ["house"]
     return ["rings"] if S[3] > 0.8 else ["notes"]
 
 
@@ -908,8 +961,8 @@ def build(rgb, spec, seed):
     if len(looks) > 1:
         print(f"warning: combining looks ({','.join(looks)}) often looks overcrowded; "
               "prefer ONE single look matching one reference image", file=sys.stderr)
-    if spec.get("hats") and any(lk in ("house", "mitten") for lk in looks):
-        print("warning: combining Santa hats with a frame look (house/mitten) usually causes overlap",
+    if spec.get("hats") and any(lk in ("mitten", "human_tree") for lk in looks):
+        print("warning: combining Santa hats with mitten/human_tree usually causes overlap",
               file=sys.stderr)
     els = []
     # explicit elements claim their space first so auto items avoid them
@@ -963,7 +1016,7 @@ def main():
     ap.add_argument("input")
     ap.add_argument("-o", "--output")
     ap.add_argument("--spec", help="spec JSON (or a previous OUT.spec.json to re-render)")
-    ap.add_argument("--look", help="ONE look: house|mitten|rings|notes|snowfall|confetti|poem|starry|auto")
+    ap.add_argument("--look", help="ONE look: rings|human_tree|mitten|notes|snowfall|confetti|poem|starry|auto")
     ap.add_argument("--subjects", help='normalised boxes "x0,y0,x1,y1;x0,y0,x1,y1"')
     ap.add_argument("--hats", help="head boxes to put Santa hats on, same format")
     ap.add_argument("--text", help="handwritten text, \\n for new lines ('' for none)")
