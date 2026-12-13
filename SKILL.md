@@ -11,8 +11,9 @@ description: >-
   lifestyle/travel/street/winter/portrait/pet/object photos, prioritizing silhouette-hugging
   coloured fluffy rings (`rings`) and fitted human Christmas tree (`human_tree`) for full-body or
   legs-visible half-body solo photos, and rotating naturally across 12 other unified templates
-  (`santa_cozy`, `garland`, `polaroid_doodle`, `ribbon_bow`, `snow_globe`, `candy_frame`,
-  `snowfall`, `starry`, `confetti`, `notes`, `mitten`, `poem`);
+  (`santa_cozy`, `garland`, `polaroid_doodle`, `ribbon_bow`, `ornament_drop`, `candy_frame`,
+  `snowfall`, `starry`, `confetti`, `notes`, `mitten`, `poem`), each paired with curated English &
+  Chinese handwritten fonts (`--font`);
   (Track B — Clean Photoshoot + Pure Python Doodles) for photos unsuitable for direct overlay
   (ID/passport photos, tight headshots/大头照, formal studio/office shots, or scenes that cannot
   naturally carry a winter Christmas vibe): Step B1 uses the image model ONLY to generate a clean,
@@ -87,9 +88,9 @@ in both English and Chinese, and diverse across multi-photo sets.
        legs-visible solo photos (and Track B solo photoshoots).
      - Then assign every remaining photo a **DISTINCT, genuinely fitting template** from the 12
        other templates below (everyday portraits/pets/still-life have 9 rich versatile looks:
-       `santa_cozy`, `ribbon_bow`, `garland`, `polaroid_doodle`, `snow_globe`, `candy_frame`,
-       `snowfall`, `starry`, `confetti` — so you NEVER need to repeat `confetti` or `snowfall` 3
-       times in a batch!).
+       `santa_cozy`, `ribbon_bow`, `ornament_drop`, `garland`, `polaroid_doodle`, `candy_frame`,
+       `snowfall`, `starry`, `confetti` — using familiar, cute filled Christmas stickers and varied
+       handwriting fonts so you NEVER repeat `confetti` or `snowfall` 3 times in a batch!).
      - Still honor **quality over forced mismatch** (e.g., only use `mitten` / `poem` on wide
        scenic shots and `notes` on raised-hand / snow-toss shots).
      - **Every photo in a batch MUST have distinct, scene-matched handwritten text.**
@@ -132,8 +133,8 @@ Check Track B triggers for each photo first (unless the user explicitly says "�
    → **`notes`** (pass `--anchor "x,y"` at the exact raised hand/mouth!).
 4. **Upright full-body / legs-visible couple, hugging pair, or sitting pet**
    - **`rings`** / **`human_tree`** (for pets, pass `"faces": [[fx0,fy0,fx1,fy1]]` in spec so rings
-     start below the pet's chin!), OR **`santa_cozy`** (fluffy Santa hat on head) / **`snow_globe`**
-     (cotton snow-globe dome framing the pet/couple cleanly!).
+     start below the pet's chin!), OR **`santa_cozy`** (fluffy Santa hat on head) /
+     **`ornament_drop`** (cute hanging Christmas baubles above!).
 5. **Subject small/medium in a wide open scene (snowfield, mountains, park, huge sky)**
    - Huge pale/bright empty sky directly above small subject(s) → **`poem`**.
    - Cozy person/couple in wide open snow/field with generous room on all 4 sides → **`mitten`**.
@@ -145,16 +146,17 @@ Check Track B triggers for each photo first (unless the user explicitly says "�
    - Sweet/romantic portrait, bouquet, feminine OOTD → **`ribbon_bow`** (airy red & white hand-drawn
      ribbon bows + sketchy hearts + sparkles).
    - Playful portrait or cute sitting pet with clean headroom → **`santa_cozy`** (fluffy red-and-white
-     crayon/cotton Santa hat + snowflakes + pastel dots) OR **`snow_globe`** (cotton snow-globe dome
-     framing the subject + `DEC 25` base).
+     crayon/cotton Santa hat + bouncy `school`/`cn_round` text) OR **`ornament_drop`** (hand-colored
+     hanging red/gold/green Christmas baubles + flowing `script`/`cn_round` text).
    - Dark / flash / night / concert / warm indoor bokeh mood → **`snowfall`** (use `--grade none` on
      warm indoor/flash skin, `--grade icy` on snowy night scenes) OR **`starry`** (glowing yellow
      stars + thin white script in the darkest clean corner).
    - Still life (bouquets, coffee, bike, desk), travel/street diary shot → **`polaroid_doodle`**
      (hand-drawn white diary border + corner crayon Christmas tree) OR **`garland`** (draped top
      fairy-light string with glowing pastel bulbs & stars).
-   - Festive holiday-card vibe with 2 clean opposite corners → **`candy_frame`** (striped crayon
-     candy cane + opposite-corner gift box/snowman + festive text).
+   - Festive holiday-card vibe with 2 clean opposite corners → **`candy_frame`** (plump filled
+     striped candy cane + plump filled snowman/gift box/stocking + playful `coming`/`cn_round`
+     alternating red/green text).
    - Minimalist bright sky / clean wall / architectural background → **`confetti`** (slender shaky
      crayon phrase + pastel dots + dual-colour crayon snowflakes).
 
@@ -162,7 +164,7 @@ Check Track B triggers for each photo first (unless the user explicitly says "�
 
 - **Single Track B solo photo:** prioritize **`rings`** or **`human_tree`**.
 - **Multiple Track B photos (or user asks for a set from 1 photo):** rotate cleanly across **`rings`**,
-  **`human_tree`**, **`snowfall`**, **`santa_cozy`**, **`snow_globe`**, **`notes`**, **`garland`**,
+  **`human_tree`**, **`snowfall`**, **`santa_cozy`**, **`ornament_drop`**, **`notes`**, **`garland`**,
   **`ribbon_bow`**, **`polaroid_doodle`**, **`candy_frame`**, **`confetti`**, **`starry`**,
   **`mitten`**, **`poem`**.
 
@@ -172,14 +174,14 @@ Check Track B triggers for each photo first (unless the user explicitly says "�
 
 | `look` | Category | What `make_doodle.py` draws (same unified brush DNA!) |
 |---|---|---|
-| `rings` ⭐ | Full-body / solo priority | 5–6 silhouette-fitted fuzzy glowing colourful crayon loops wrapping 3D around the body via `u2netp.onnx` (snug ~14–24% clearance, never oversized hoops), 3 crisp fluffy white snowflakes, 1 slender blue crayon phrase (`&` in white) |
-| `human_tree` ⭐ | Full-body / solo priority | Same silhouette-fitted glowing wrap loops tapering gently from shoulders to legs in a sculpted Christmas-tree cone (3D body occlusion), **1 glowing pale-yellow star above the head**, 3 crisp white snowflakes, 4 tiny festive dots, 1 slender crayon phrase |
-| `santa_cozy` | Portrait / pet | Fluffy hand-drawn red-and-white crayon/cotton Santa hat tilted naturally on the head, 3 crisp fluffy white snowflakes, 5 tiny pastel dots, 1 warm handwritten phrase |
-| `ribbon_bow` | Bouquet / sweet portrait | 2 airy hand-drawn pastel-red & cream-white fluffy ribbon bows in clean margins (strictly off clothes), 2 sketchy white hearts, 4 golden 4-point sparkles, 3 pastel dots, 1 delicate phrase |
-| `garland` | Indoor / object / street | Draped sketchy white string curving across the top empty margin with 7 glowing pastel light bulbs & tiny stars, 2 crisp white snowflakes, 4 golden sparkles, 1 warm phrase |
-| `polaroid_doodle` | Still life / diary / portrait | Loose hand-drawn fluffy-white diary frame hugging outer edges (85% center untouched), 2 corner glowing yellow stars, 1 small blue crayon Christmas tree in the emptiest lower corner, 3 sparkles, 1 caption |
-| `snow_globe` | Half-body / pet / object | Cloudy-white cotton snow-globe dome arching seamlessly above the subject into a cute pastel-blue crayon base, delicate drifting snow dots & 2 crisp snowflakes inside the rim, 2 corner stars, short caption in the base |
-| `candy_frame` | Festive diagonal card | Balanced diagonal Christmas pairing: 1 striped crayon candy cane in the cleanest upper corner + 1 wobbly crayon gift box (or cotton snowman) in the opposite lower corner, 2 crayon snowflakes, 4 pastel dots, festive phrase |
+| `rings` ⭐ | Full-body / solo priority | 5–6 silhouette-fitted fuzzy glowing colourful crayon loops wrapping 3D around the body via `u2netp.onnx` (snug ~14–24% clearance), 3 crisp fluffy white snowflakes, `kid` (`AnnieUseYourTelescope`) blue crayon phrase (`&` in white) |
+| `human_tree` ⭐ | Full-body / solo priority | Same silhouette-fitted glowing wrap loops tapering gently from shoulders to legs in a sculpted Christmas-tree cone (3D body occlusion), **1 glowing pale-yellow star above the head**, 3 crisp white snowflakes, 4 tiny festive dots, tall editorial `tall` (`SueEllenFrancisco`) phrase |
+| `santa_cozy` | Portrait / pet | Fluffy filled red-and-white crayon/cotton Santa hat tilted on the head, 3 crisp fluffy white snowflakes, 5 tiny pastel dots, bouncy red/white `school` (`Schoolbell`) or cute `cn_round` (`ZCOOLKuaiLe`) phrase |
+| `ribbon_bow` | Bouquet / sweet portrait | 2 airy hand-drawn pastel-red & cream-white fluffy ribbon bows in clean margins (strictly off clothes), 2 sketchy white hearts, 4 golden 4-point sparkles, 3 pastel dots, soft Korean-diary `round` (`Gaegu`) or `cn_round` phrase |
+| `ornament_drop` | Portrait / festive / indoor | 3 plump filled hand-colored Christmas baubles (berry-red, warm gold, pine-green with gold caps & white cotton zigzags) hanging from the top edge on sketchy white strings (face-safe), 2 snowflakes, golden sparkles, romantic `script` (`LaBelleAurore`) or `cn_round` text |
+| `garland` | Indoor / object / street | Draped sketchy white string curving across the top empty margin with 7 glowing pastel light bulbs & tiny stars, 2 crisp white snowflakes, 4 golden sparkles, casual warm `indie` (`IndieFlower`) or `cn_round` phrase |
+| `polaroid_doodle` | Still life / diary / portrait | Loose hand-drawn fluffy-white diary frame hugging outer edges (85% center untouched), 2 corner glowing yellow stars, 1 plump filled pine-green crayon Christmas tree sticker in the emptiest lower corner, 3 sparkles, editorial `caps` (`WaitingfortheSunrise`) or `cn_round` caption |
+| `candy_frame` | Festive Christmas stickers | Balanced diagonal filled Christmas stickers: plump cotton-and-red striped candy cane + plump filled snowman / red-and-gold gift box / Christmas stocking in opposite clean corners, 2 crayon snowflakes, 4 pastel dots, playful red/green `coming` (`ComingSoon`) or `cn_round` text |
 | `snowfall` | Night / flash / warm indoor | Varied-size soft out-of-focus bokeh snow orbs & fine dust (wide face-avoidance margin), 2–3 soft matte glowing 6-point stars, 1 short chalk title (`first snow` / `初雪`) + tiny snowflake & yellow ring |
 | `starry` | Dark / moody / wide | Soft glowing pale-yellow 5-point stars in upper space, delicate thin white script with pen curls & tiny stars placed in the cleanest open space (or per person via `\|`) |
 | `confetti` | Clean wall / bright sky | 1 short slender blue crayon phrase in open space, soft pastel airbrush dots, 2 crayon snowflakes (strictly off clothes), 1 small pale-yellow star |
@@ -242,7 +244,7 @@ Only for photos triaged to **Track B**:
        --seed <DISTINCT_INT> \
        --spec-out /tmp/wdc_specs/<name>.spec.json
    ```
-   - Optional flags (ONLY when explicitly requested): `--anchor "x,y"` for `notes`; `--extras` (max
+   - Optional flags (ONLY when explicitly requested): `--font <kid|tall|coming|school|round|indie|caps|script|cn|cn_round>` to customize typography; `--anchor "x,y"` for `notes`; `--extras` (max
      1–2 from `gift,candy_cane,snowman`); `--hats` (never with `mitten`, `human_tree`, `santa_cozy`).
    - Always route `--spec-out` into `/tmp/wdc_specs/` (or pass `--no-spec`) so ONLY `OUT.png` is
      written to the deliverable folder!

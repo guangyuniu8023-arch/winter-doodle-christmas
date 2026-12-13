@@ -305,55 +305,84 @@ def sh_clef(g, rng, **_):
     g.path(catmull(pts, n=10))
 
 
-def sh_tree(g, rng, star=False, ornaments=True, **_):
+def sh_tree(g, rng, star=False, ornaments=True, filled=False, **_):
     tiers = [(-1.0, -0.38, 0.42), (-0.62, 0.18, 0.64), (-0.2, 0.74, 0.86)]
+    if filled:
+        g.fill([(-0.14, 0.68), (0.14, 0.68), (0.16, 1.02), (-0.16, 1.02)], color="#8b5a3c", brush="crayon")
     for top, bot, hw in tiers:
         apex = (rng.normal(0, 0.02), top)
         left = (-hw, bot)
         right = (hw, bot)
         outline = np.vstack([zigzag(apex, left, 9, 0.035, rng), zigzag(left, right, 11, 0.04, rng)[1:],
                              zigzag(right, apex, 9, 0.035, rng)[1:]])
-        g.path(outline)
-        rows = np.linspace(top + 0.12, bot - 0.06, 5)
-        for y in rows:
-            w = hw * (y - top) / (bot - top) * 0.85
-            if w > 0.05:
-                g.path(zigzag((-w, y), (w, y + 0.02), max(4, int(w * 16)), 0.05, rng), width=0.8)
-    g.path([(-0.1, 0.74), (-0.1, 1.0), (0.1, 1.0), (0.1, 0.74)])
+        if filled:
+            g.fill(outline)
+        else:
+            g.path(outline)
+            rows = np.linspace(top + 0.12, bot - 0.06, 5)
+            for y in rows:
+                w = hw * (y - top) / (bot - top) * 0.85
+                if w > 0.05:
+                    g.path(zigzag((-w, y), (w, y + 0.02), max(4, int(w * 16)), 0.05, rng), width=0.8)
+    if not filled:
+        g.path([(-0.1, 0.74), (-0.1, 1.0), (0.1, 1.0), (0.1, 0.74)])
     if ornaments:
-        for _ in range(7):
-            y = rng.uniform(-0.75, 0.65)
+        orn_cols = ["#fff08a", "#e8545e", "#ffffff", "#7fb6f0"]
+        for k in range(7):
+            y = rng.uniform(-0.72, 0.62)
             tier = [t for t in tiers if t[0] <= y <= t[1]][-1]
-            w = tier[2] * (y - tier[0]) / (tier[1] - tier[0]) * 0.8
-            g.dot(rng.uniform(-w, w), y, 0.045, role="accent2")
+            w = tier[2] * (y - tier[0]) / (tier[1] - tier[0]) * 0.72
+            if filled:
+                g.dot(rng.uniform(-w, w), y, 0.062, color=orn_cols[k % len(orn_cols)], brush="cotton")
+            else:
+                g.dot(rng.uniform(-w, w), y, 0.045, role="accent2")
     if star:
         a = -math.pi / 2 + np.arange(10) * math.pi / 5
-        r = np.tile([0.2, 0.09], 5)
-        g.fill(np.stack([np.cos(a) * r, np.sin(a) * r - 1.08], 1), role="accent")
+        r = np.tile([0.24 if filled else 0.2, 0.11 if filled else 0.09], 5)
+        g.fill(np.stack([np.cos(a) * r, np.sin(a) * r - 1.08], 1), role="accent",
+               brush="glow" if filled else None)
 
 
-def sh_gift(g, rng, **_):
-    g.path([(-0.72, -0.2), (-0.72, 0.92), (0.72, 0.92), (0.72, -0.2)])
-    g.path([(-0.85, -0.2), (-0.85, -0.48), (0.85, -0.48), (0.85, -0.2), (-0.85, -0.2)])
-    for x in (-0.1, 0.1):
-        g.path([(x, -0.48), (x, 0.92)], role="accent")
-    g.path(catmull([(0, -0.5), (-0.35, -0.9), (-0.55, -0.7), (-0.3, -0.52), (0, -0.5)]), role="accent")
-    g.path(catmull([(0, -0.5), (0.35, -0.92), (0.55, -0.7), (0.3, -0.52), (0, -0.5)]), role="accent")
+def sh_gift(g, rng, filled=False, **_):
+    if filled:
+        g.fill([(-0.72, -0.2), (0.72, -0.2), (0.72, 0.92), (-0.72, 0.92)])
+        g.fill([(-0.85, -0.48), (0.85, -0.48), (0.85, -0.18), (-0.85, -0.18)])
+        g.fill([(-0.13, -0.48), (0.13, -0.48), (0.13, 0.92), (-0.13, 0.92)], role="accent", brush="cotton")
+        g.fill([(-0.74, 0.26), (0.74, 0.26), (0.74, 0.44), (-0.74, 0.44)], role="accent", brush="cotton")
+        g.path(catmull([(0, -0.5), (-0.40, -0.92), (-0.60, -0.68), (-0.30, -0.50), (0, -0.5)]),
+               role="accent", brush="fluffy", width=1.4)
+        g.path(catmull([(0, -0.5), (0.40, -0.94), (0.60, -0.68), (0.30, -0.50), (0, -0.5)]),
+               role="accent", brush="fluffy", width=1.4)
+    else:
+        g.path([(-0.72, -0.2), (-0.72, 0.92), (0.72, 0.92), (0.72, -0.2)])
+        g.path([(-0.85, -0.2), (-0.85, -0.48), (0.85, -0.48), (0.85, -0.2), (-0.85, -0.2)])
+        for x in (-0.1, 0.1):
+            g.path([(x, -0.48), (x, 0.92)], role="accent")
+        g.path(catmull([(0, -0.5), (-0.35, -0.9), (-0.55, -0.7), (-0.3, -0.52), (0, -0.5)]), role="accent")
+        g.path(catmull([(0, -0.5), (0.35, -0.92), (0.55, -0.7), (0.3, -0.52), (0, -0.5)]), role="accent")
 
 
-def sh_candy_cane(g, rng, **_):
+def sh_candy_cane(g, rng, filled=False, **_):
     c = np.vstack([np.linspace((0.2, 1.0), (0.2, -0.38), 20), arc(-0.17, -0.38, 0.37, 0.4, 0, -math.pi, 40),
                    [(-0.54, -0.2)]])
     c = resample(c, 0.02)
     tan = np.gradient(c, axis=0)
     tan /= np.linalg.norm(tan, axis=1, keepdims=True) + 1e-9
     nrm = np.stack([-tan[:, 1], tan[:, 0]], 1)
-    hw = 0.15
+    hw = 0.17 if filled else 0.15
     L, R = c + nrm * hw, c - nrm * hw
-    g.path(np.vstack([L, R[::-1], L[:1]]))
-    k = 9
-    for i in range(4, len(c) - k, 12):
-        g.path([tuple(L[i]), tuple(R[i + k])], role="accent", width=1.6)
+    poly = np.vstack([L, R[::-1], L[:1]])
+    if filled:
+        g.fill(poly, brush="cotton")
+        k = 8
+        for i in range(4, len(c) - k, 13):
+            g.path([tuple(L[i]), tuple(R[i + k])], role="accent", brush="crayon", width=2.2)
+        g.path(poly, role="accent", brush="sketch", width=0.85)
+    else:
+        g.path(poly)
+        k = 9
+        for i in range(4, len(c) - k, 12):
+            g.path([tuple(L[i]), tuple(R[i + k])], role="accent", width=1.6)
 
 
 def sh_bell(g, rng, **_):
@@ -366,25 +395,41 @@ def sh_bell(g, rng, **_):
     g.path(catmull([(0, -0.72), (0.42, -1.0), (0.5, -0.78), (0, -0.72)]), role="accent")
 
 
-def sh_stocking(g, rng, **_):
+def sh_stocking(g, rng, filled=False, **_):
     pts = [(-0.36, -0.6), (-0.38, 0.2), (-0.2, 0.7), (0.25, 0.92), (0.66, 0.8), (0.72, 0.5),
            (0.3, 0.3), (0.28, -0.6)]
-    g.path(catmull(pts, n=12))
-    g.path([(-0.46, -0.62), (-0.46, -0.95), (0.38, -0.95), (0.38, -0.62), (-0.46, -0.62)], role="accent")
+    cuff = [(-0.46, -0.60), (-0.46, -0.94), (0.38, -0.94), (0.38, -0.60), (-0.46, -0.60)]
+    if filled:
+        g.fill(catmull(pts, closed=True, n=12))
+        g.fill(cuff[:-1], role="accent", brush="cotton")
+        g.dot(0.18, 0.56, 0.10, role="accent", brush="cotton")
+    else:
+        g.path(catmull(pts, n=12))
+        g.path(cuff, role="accent")
 
 
-def sh_snowman(g, rng, **_):
-    g.path(arc(0, -0.55, 0.3, 0.3, -1.4, 2 * math.pi - 1.3))
-    g.path(arc(0, 0.38, 0.55, 0.56, -1.2, 2 * math.pi - 1.1))
-    for x in (-0.1, 0.1):
-        g.dot(x, -0.6, 0.04, role="accent2", color="#2b2b2b")
-    for y in (0.15, 0.38, 0.6):
-        g.dot(0, y, 0.045, role="accent2", color="#2b2b2b")
-    g.fill([(0, -0.52), (0.28, -0.47), (0, -0.44)], role="accent")
-    g.path(catmull([(-0.32, -0.28), (0, -0.2), (0.32, -0.28)]), role="accent2", width=1.6)
-    g.path([(0.15, -0.24), (0.22, 0.05)], role="accent2", width=1.6)
-    g.path([(-0.52, 0.2), (-0.95, -0.15)])
-    g.path([(0.52, 0.2), (0.95, -0.12)])
+def sh_snowman(g, rng, filled=False, **_):
+    if filled:
+        g.fill(arc(0, 0.38, 0.56, 0.56, 0, 2 * math.pi, 40), brush="cotton")
+        g.fill(arc(0, -0.52, 0.34, 0.33, 0, 2 * math.pi, 36), brush="cotton")
+        # cute twig arms
+        g.path([(-0.50, 0.18), (-0.96, -0.14)], color="#7a5236", brush="crayon", width=1.1)
+        g.path([(0.50, 0.18), (0.96, -0.12)], color="#7a5236", brush="crayon", width=1.1)
+        # cozy red scarf + tail
+        g.path(catmull([(-0.35, -0.22), (0, -0.14), (0.35, -0.22)]), role="accent2", brush="crayon", width=2.4)
+        g.path([(0.16, -0.18), (0.25, 0.16)], role="accent2", brush="crayon", width=2.2)
+    else:
+        g.path(arc(0, -0.55, 0.3, 0.3, -1.4, 2 * math.pi - 1.3))
+        g.path(arc(0, 0.38, 0.55, 0.56, -1.2, 2 * math.pi - 1.1))
+        g.path(catmull([(-0.32, -0.28), (0, -0.2), (0.32, -0.28)]), role="accent2", width=1.6)
+        g.path([(0.15, -0.24), (0.22, 0.05)], role="accent2", width=1.6)
+        g.path([(-0.52, 0.2), (-0.95, -0.15)])
+        g.path([(0.52, 0.2), (0.95, -0.12)])
+    for x in (-0.11, 0.11):
+        g.dot(x, -0.58, 0.048 if filled else 0.04, role="accent2", color="#2b2b2b", brush="marker")
+    for y in (0.16, 0.38, 0.60):
+        g.dot(0, y, 0.052 if filled else 0.045, role="accent2", color="#2b2b2b", brush="marker")
+    g.fill([(0, -0.50), (0.32, -0.44), (0, -0.40)], role="accent", brush="crayon")
 
 
 def sh_santa_hat(g, rng, filled=False, **_):
@@ -400,11 +445,19 @@ def sh_santa_hat(g, rng, filled=False, **_):
         g.path(arc(0.78, -0.56, 0.18, 0.18, 0, 2 * math.pi + 0.2), role="accent")
 
 
-def sh_ornament(g, rng, **_):
-    g.path(arc(0, 0.22, 0.72, 0.72, -1.35, 2 * math.pi - 1.25))
-    g.path([(-0.2, -0.5), (-0.2, -0.68), (0.2, -0.68), (0.2, -0.5)], role="accent")
-    g.path(arc(0, -0.8, 0.1, 0.12, 0, 2 * math.pi), role="accent")
-    g.path(zigzag((-0.68, 0.18), (0.68, 0.18), 11, 0.08, rng), role="accent")
+def sh_ornament(g, rng, filled=False, **_):
+    if filled:
+        g.fill(arc(0, 0.22, 0.72, 0.72, 0, 2 * math.pi, 44))
+        g.fill([(-0.22, -0.66), (0.22, -0.66), (0.22, -0.46), (-0.22, -0.46)], role="accent", brush="crayon")
+        g.path(arc(0, -0.78, 0.11, 0.13, 0, 2 * math.pi), role="accent", brush="sketch", width=1.2)
+        g.path(zigzag((-0.66, 0.22), (0.66, 0.22), 11, 0.11, rng), role="accent2", brush="cotton", width=1.15)
+        for dx in (-0.34, 0.0, 0.34):
+            g.dot(dx, -0.06, 0.065, role="accent2", brush="cotton")
+    else:
+        g.path(arc(0, 0.22, 0.72, 0.72, -1.35, 2 * math.pi - 1.25))
+        g.path([(-0.2, -0.5), (-0.2, -0.68), (0.2, -0.68), (0.2, -0.5)], role="accent")
+        g.path(arc(0, -0.8, 0.1, 0.12, 0, 2 * math.pi), role="accent")
+        g.path(zigzag((-0.68, 0.18), (0.68, 0.18), 11, 0.08, rng), role="accent")
 
 
 def sh_house(g, rng, chimney=True, window=True, door=True, floor=False, **_):
@@ -490,20 +543,6 @@ def sh_frame(g, rng, **_):
     g.path([(0.008, 1.01), (0.004, 0.5), (0.01, -0.01)])
 
 
-def sh_snow_globe(g, rng, **_):
-    """Box shape in [0,1]^2: hand-drawn cloudy-white circular snow-globe dome connected seamlessly
-    to a cute crayon trapezoidal base."""
-    # Starts at left base corner (0.24, 0.81), sweeps clockwise over top (0.50, 0.02) to right base (0.76, 0.81)
-    dome = arc(0.50, 0.45, 0.46, 0.43, math.pi * 0.69, math.pi * 2.31, 130)
-    g.path(dome)
-    # subtle curved glass highlight arc on upper-left inner dome
-    shine = arc(0.50, 0.45, 0.39, 0.36, math.pi * 1.12, math.pi * 1.38, 28)
-    g.path(shine, brush="sketch", width=0.9)
-    # trapezoidal hand-drawn base connecting seamlessly to the dome endpoints
-    base = [(0.24, 0.81), (0.76, 0.81), (0.84, 0.97), (0.16, 0.97), (0.24, 0.81)]
-    g.path(base, role="accent", brush="crayon", width=1.3, poly=True)
-
-
 SHAPES = {
     "star": sh_star, "star5": sh_star,
     "star6": lambda g, rng, **k: sh_star(g, rng, points=6, inner=0.5, **{**k, "filled": k.get("filled", True)}),
@@ -514,7 +553,7 @@ SHAPES = {
     "snowman": sh_snowman, "santa_hat": sh_santa_hat, "ornament": sh_ornament, "zigzag": sh_zigzag,
     "curl": sh_curl, "bow": sh_bow,
 }
-BOX_SHAPES = {"house": sh_house, "mitten": sh_mitten, "frame": sh_frame, "snow_globe": sh_snow_globe}
+BOX_SHAPES = {"house": sh_house, "mitten": sh_mitten, "frame": sh_frame}
 
 
 # ----------------------------------------------------------------------------

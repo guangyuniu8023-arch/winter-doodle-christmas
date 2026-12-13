@@ -8,7 +8,7 @@ is the radius, so a shape is about `2 × size` across. Colours are hex strings.
 
 | key | type | meaning |
 |---|---|---|
-| `look` | string or `"auto"` | ONE template from 14 unified looks: `rings human_tree santa_cozy ribbon_bow garland polaroid_doodle snow_globe candy_frame snowfall starry confetti notes mitten poem` (prefer `rings` / `human_tree` for solo full-body & legs-visible shots). |
+| `look` | string or `"auto"` | ONE template from 14 unified looks: `rings human_tree santa_cozy ribbon_bow ornament_drop garland polaroid_doodle candy_frame snowfall starry confetti notes mitten poem` (prefer `rings` / `human_tree` for solo full-body & legs-visible shots). |
 | `subjects` | list of `[x0,y0,x1,y1]` | people / pets, head to feet. Strongly recommended. Default: derived from detected faces. |
 | `faces` | list of boxes | override face detection (faces are never covered by auto-placed doodles). |
 | `hats` | list of head boxes | optional (omit by default): puts a Santa hat on each head; never combine with `mitten`/`human_tree`. |
@@ -76,7 +76,6 @@ Box shapes (`box`):
 | `house` | `chimney`, `window`, `door` (all true), `floor` (false: walls run off the bottom) | roof eaves sit at 37 % of the box height |
 | `mitten` | `cuff` (true) | thumb on the right (`flip` for left); cuff = bottom 15 %, drawn in `accent` |
 | `frame` | – | loose hand-drawn sketchy diary border hugging outer edges |
-| `snow_globe` | – | cloudy-white cotton circular dome seamlessly connected to crayon base (`accent`) |
 
 Special elements:
 

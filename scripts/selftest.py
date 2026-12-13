@@ -51,7 +51,7 @@ def main():
         "garland": ["--look", "garland"],
         "polaroid": ["--look", "polaroid_doodle"],
         "ribbon_bow": ["--look", "ribbon_bow"],
-        "snow_globe": ["--look", "snow_globe"],
+        "ornament": ["--look", "ornament_drop"],
         "candy_frame": ["--look", "candy_frame"],
         "mitten": ["--look", "mitten"],
         "notes": ["--look", "notes", "--text", "送给我身处冬天的朋友"],
