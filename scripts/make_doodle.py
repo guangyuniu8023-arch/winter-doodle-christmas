@@ -736,10 +736,15 @@ def look_santa_cozy(c: Ctx, primary=True):
                 t0 = t_els[0]
                 tw, th = dk.text_size(t0["text"], t0["font"], t0["size"] * c.u)
                 tx, ty = t0["at"]
-                sx_p = min(0.95, tx + tw / 2 / c.W + c.nx(0.055))
+                right_x = tx + tw / 2 / c.W + c.nx(0.055)
+                if right_x <= 0.94:
+                    sx_p, rx_p = right_x, min(0.97, right_x + c.nx(0.032))
+                else:
+                    sx_p = max(0.05, tx - tw / 2 / c.W - c.nx(0.055))
+                    rx_p = max(0.03, sx_p - c.nx(0.032))
                 els.append({"type": "snowflake", "at": [sx_p, ty - th * 0.22 / c.H],
                             "size": 0.028, "brush": "fluffy", "color": WHITE, "width": 0.72})
-                els.append({"type": "ring", "at": [min(0.97, sx_p + c.nx(0.034)), ty + th * 0.24 / c.H],
+                els.append({"type": "ring", "at": [rx_p, ty + th * 0.24 / c.H],
                             "size": 0.008, "brush": "marker", "color": "#f6e06b"})
     for _ in range(2):
         s = rng.uniform(0.028, 0.038)
