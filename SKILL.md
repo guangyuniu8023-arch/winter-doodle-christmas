@@ -48,8 +48,12 @@ in both English and Chinese, and diverse across multi-photo sets.
      render in seconds in one batched command.
    - **Track B (unsuitable photos — ID/passport, extreme headshots, sterile/formal scenes):**
      - **Step B1:** call the image-generation model **ONLY to generate a 100% clean, doodle-free,
-       text-free 35mm snowy film photoshoot** preserving the user's real face/identity
-       (`/tmp/wdc_base_<name>.png`).
+       text-free 35mm snowy film photoshoot** strictly locking **100% exact subject features & IP
+       identity** (human facial structure/eyewear/hair, pet breed/markings/eyes, IP character/plush/
+       anime/figurine exact design & colors, brand logos & object details — zero beautifying,
+       redesign, or IP drift!) (`/tmp/wdc_base_<name>.png`). If subject features or IP drift at all
+       on internal inspection, retry once with tighter locks; if still drifted, fall back to Track A
+       pixel-exact overlay so subject & IP are NEVER altered.
      - **Step B2:** overlay the exact single doodle template & handwritten text onto
        `/tmp/wdc_base_<name>.png` deterministically with `python3 <skill>/scripts/make_doodle.py`!
    - *(Only fall back to image-model doodle painting in [references/ai-paint-mode.md](references/ai-paint-mode.md)
