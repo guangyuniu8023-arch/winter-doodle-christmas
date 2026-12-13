@@ -96,7 +96,12 @@ in both English and Chinese, and diverse across multi-photo sets.
        `candy_frame`, `snowfall`, `starry`, `confetti`).
      - Still honor **quality over forced mismatch** (e.g., only use `mitten` / `poem` on wide
        scenic shots and `notes` on raised-hand / snow-toss shots).
-     - **Every photo in a batch MUST have distinct, scene-matched handwritten text.**
+     - **Every photo in a batch MUST have distinct, scene-matched short ENGLISH handwritten text.**
+       - **ENGLISH BY DEFAULT (默认一律用英文短句，禁止主动写中文!):** Even when the user chats in
+         Chinese, ALWAYS render short, aesthetic **English** handwritten phrases on the photos
+         (English handwriting looks far cleaner and more cohesive with the sticker-app brushes).
+         ONLY render Chinese characters if the user explicitly supplies or specifically demands a
+         Chinese phrase (e.g., "在图上写「圣诞快乐」").
 
 ---
 
@@ -188,7 +193,7 @@ Check Track B triggers for each photo first (unless the user explicitly says "�
 | `garland` | Indoor / object / street | Draped sketchy white fairy-light string across the top margin with 7 pastel glowing bulbs & stars, balanced by a `ref_4`-style bottom white chalk subtitle (`indie`/`cn_round`) bookended by sky-blue asterisks |
 | `polaroid_doodle` | Still life / diary / portrait | Loose hand-drawn fluffy-white diary frame hugging outer edges (85% center clean), 2 corner glowing yellow stars, 1 iconic `ref_7`-style airy blue scribble-crayon Christmas tree in the emptiest lower corner, editorial `caps`/`cn_round` caption |
 | `candy_frame` | Festive Christmas stickers | Soft macaron filled Christmas stickers in opposite clean corners (striped candy cane + cotton snowman / coral-gold gift box / stocking), `ref_3`-style 3-line balanced `coming`/`cn_round` lettering (`&` in white), 2 crayon snowflakes, pastel dots |
-| `snowfall` | Night / flash / warm indoor | Varied-size soft out-of-focus bokeh snow orbs & fine dust (wide face-avoidance margin), 2–3 soft matte glowing 6-point stars, 1 short chalk title (`first snow` / `初雪`) + tiny snowflake & yellow ring |
+| `snowfall` | Night / flash / warm indoor | Varied-size soft out-of-focus bokeh snow orbs & fine dust (wide face-avoidance margin), 2–3 soft matte glowing 6-point stars, 1 short chalk English title (`first snow` / `snow day`) + tiny snowflake & yellow ring |
 | `starry` | Dark / moody / wide | Soft glowing pale-yellow 5-point stars in upper space, delicate thin white script with pen curls & tiny stars placed in the cleanest open space (or per person via `\|`) |
 | `confetti` | Clean wall / bright sky | 1 short slender blue crayon phrase in open space, soft pastel airbrush dots, 2 crayon snowflakes (strictly off clothes), 1 small pale-yellow star |
 | `notes` | Raised hand / snow-toss | Loose upward trail of glowing white music notes rising from `--anchor "x,y"` (raised hand/mouth), 1 bottom line of chalk text + 3 blue asterisks |
@@ -207,7 +212,11 @@ Check Track B triggers for each photo first (unless the user explicitly says "�
    - `(b) Chosen 1 template` from the 14 templates (full-body/legs-visible solo → `rings` &
      `human_tree` first; remaining photos → distinct, genuinely fitting templates with zero repeats
      up to 14 photos!);
-   - `(c) Scene-matched short handwritten text` (distinct per photo; native English & Chinese);
+   - `(c) Scene-matched short ENGLISH handwritten text` (distinct per photo — ALWAYS default to short
+     aesthetic English phrases like `Have fun, be silly\n&\nkeep warm`, `Merry\nChristmas`,
+     `first snow`, `sweet\ndecember`, `warm winter nights`, `WINTER DIARY`, `stay cozy`,
+     `Merry\n&\nBright`, `Ho Ho Ho`, `WOULD LIKE TO\nSPEND THIS\nWINTER\nWITH YOU`; NEVER invent
+     Chinese text unless the user explicitly asks for Chinese!);
    - `(d) Colour grade`: `--grade auto` for outdoor snow scenes; `--grade none` (or `soft`) for warm
      indoor / flash portraits so skin & lighting stay natural.
 

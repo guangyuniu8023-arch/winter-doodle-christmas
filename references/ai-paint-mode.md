@@ -127,8 +127,9 @@ marker strokes and generous untouched space (keep 70-85% of the photo completely
 the doodle style from the reference image, never its people, objects, or scenery.
 
 Doodles to add: {DOODLES}.
-Handwrite "{TEXT}" in {COLOUR} {BRUSH} in the empty {AREA}, matching the tall, slender, delicate
-shaky handwritten lettering of the reference image (never rigid printed type).
+Handwrite short aesthetic English text "{TEXT}" in {COLOUR} {BRUSH} in the empty {AREA}, matching the
+tall, slender, delicate shaky handwritten lettering of the reference image (never rigid printed type;
+always default to English text unless the user explicitly specifies Chinese).
 Do not cover any face or key prop. STRICTLY FORBIDDEN: cartoon characters, emojis, glossy 3D
 stickers, sharp blinding lens-flare starbursts, or any unlisted object.
 Keep the exact aspect ratio and framing of the first image.
