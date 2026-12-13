@@ -53,6 +53,7 @@ def main():
         "ribbon_bow": ["--look", "ribbon_bow"],
         "ornament": ["--look", "ornament_drop"],
         "candy_frame": ["--look", "candy_frame"],
+        "heart_badge": ["--look", "heart_badge"],
         "mitten": ["--look", "mitten"],
         "notes": ["--look", "notes", "--text", "送给我身处冬天的朋友"],
         "snowfall": ["--look", "snowfall", "--text", "初雪"],

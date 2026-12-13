@@ -8,7 +8,7 @@ is the radius, so a shape is about `2 × size` across. Colours are hex strings.
 
 | key | type | meaning |
 |---|---|---|
-| `look` | string or `"auto"` | ONE template from 14 unified looks: `rings human_tree santa_cozy ribbon_bow ornament_drop garland polaroid_doodle candy_frame snowfall starry confetti notes mitten poem` (prefer `rings` / `human_tree` for solo full-body & legs-visible shots). |
+| `look` | string or `"auto"` | ONE template from 15 reference-aligned looks: `rings human_tree heart_badge ribbon_bow ornament_drop santa_cozy garland polaroid_doodle candy_frame snowfall starry confetti notes mitten poem` (prefer `rings` / `human_tree` for solo full-body & legs-visible shots). |
 | `subjects` | list of `[x0,y0,x1,y1]` | people / pets, head to feet. Strongly recommended. Default: derived from detected faces. |
 | `faces` | list of boxes | override face detection (faces are never covered by auto-placed doodles). |
 | `hats` | list of head boxes | optional (omit by default): puts a Santa hat on each head; never combine with `mitten`/`human_tree`. |
