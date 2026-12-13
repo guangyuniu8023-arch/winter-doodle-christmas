@@ -36,6 +36,10 @@ in both English and Chinese, and diverse across multi-photo sets.
 
 ## Hard rules (read first — never violate)
 
+0. **ZERO CONFIRMATION GATES — SILENT PLANNING & DIRECT END-TO-END DELIVERY (零确认门，严禁停下来向用户确认!):**
+   - **NEVER** pause to ask the user for confirmation before rendering or generating: do NOT post a look-allocation table asking "可以吗 / 是否开始", do NOT ask "是否继续" between photos in a batch, and do NOT send intermediate Track B base photos for user approval.
+   - Inspect all uploaded photos → silently decide tracks, looks, and English phrases internally → run end-to-end → deliver all final `OUT.png` images in one shot (only ask if the user provided no photo or explicitly asked for a plan first).
+
 1. **CODE-FIRST DETERMINISTIC DOODLES (默认纯 Python 渲染涂鸦，告别生图抽卡!):**
    - **Track A (photos suitable for direct overlay):** **DO NOT call any image-generation model!**
      Render 100% deterministically with `python3 <skill>/scripts/make_doodle.py`. Original photos
