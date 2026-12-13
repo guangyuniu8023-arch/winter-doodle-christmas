@@ -3,8 +3,8 @@
 给任意照片打造与 `assets/style-refs/` 参考图系列一致的**冬日 / 圣诞手绘涂鸦照片**（毛绒笔、棉花笔、蜡笔、白色马克笔、柔光），采用**纯代码优先的稳态双轨架构（Code-First Hybrid）**，彻底告别生图模型画涂鸦不稳定、拼错字母、毁脸和额度受限问题。
 
 **核心双轨流程（先看图分诊 → 纯代码确定性画涂鸦）**：
-1. **轨道 A（适合直涂的生活/街拍/雪景/暖光人像/情侣/宠物照）→ 100% 纯 Python 确定性渲染（0 次生图模型调用！）**：
-   - **全身单人照、能看到腿的半身单人照优先使用 `rings`（彩色毛绒圆环）和 `human_tree`（人形圣诞树）**；
+1. **轨道 A（适合直涂的生活/街拍/雪景/暖光人像/情侣/宠物/静物照）→ 100% 纯 Python 确定性渲染（0 次生图模型调用！）**：
+   - 多图强烈推荐走 `--batch ... --out-dir DIR --no-spec`，按 12 大视觉家族自动分配不撞款，**`human_tree` 与 `rings` 在 `<= 7` 张批次中硬性各最多 1 张**（静物/花束照自动避开绕身款与圣诞帽）；
    - 直接调用 `scripts/make_doodle.py`（内置 8 种真实毛绒/蜡笔/柔光笔刷、`u2netp.onnx` 自动人物抠图实现 3D 前后绕身遮挡、YuNet 人脸避让、10 套中英文手写字体弹性抖动渲染）；
    - **原图与人脸 100% 无损、中英文零错字、0 星光成本、多张图几秒钟一次性全部独立出齐**，且支持改 `/tmp/*.spec.json` 秒级精调单个元素位置。
 2. **轨道 B（不适合直涂的照片：证件照 / 大头照 / 过于正式或无冬日氛围照）→ 纯净雪景写真 + 纯代码叠涂鸦**：
@@ -27,10 +27,11 @@
 ```bash
 pip install -r requirements.txt  # pillow numpy opencv-python-headless scikit-image
 
-# 1. 可选：先导出 0~1 坐标网格到 /tmp，读取精确主体框 / 抬手坐标
-python3 scripts/make_doodle.py photo.jpg --grid /tmp/wdc_grid.jpg
+# 1. 多图一键防撞款批处理（强烈推荐！0 撞款、human_tree <= 1、rings <= 1、英文短句自动去重）
+python3 scripts/make_doodle.py --batch p1.jpg p2.jpg p3.jpg p4.jpg p5.jpg --out-dir out_dir --no-spec
 
-# 2. 主流程：纯 Python 确定性渲染单风格冬日圣诞涂鸦（原图 100% 无损，0 生图抽卡）
+# 2. 单图精调：先导出 0~1 坐标网格到 /tmp，再渲染指定模板
+python3 scripts/make_doodle.py photo.jpg --grid /tmp/wdc_grid.jpg
 python3 scripts/make_doodle.py photo.jpg -o out.png --look human_tree \
     --subjects "0.31,0.22,0.68,0.95" \
     --text "Merry\nChristmas" \
@@ -46,7 +47,7 @@ python3 scripts/make_doodle.py photo.jpg --spec /tmp/wdc_specs/photo.spec.json -
 
 ## 文件
 
-- `scripts/make_doodle.py` – 主渲染引擎（8 套固定模板、坐标网格、3D 绕身遮挡、人脸避让、spec 秒级精调）
+- `scripts/make_doodle.py` – 主渲染引擎（15 套统一风格模板、`--batch` 视觉家族防撞款规划器、坐标网格、3D 绕身遮挡、人脸避让、spec 秒级精调）
 - `scripts/doodlekit.py` – 本地笔刷引擎（8 种毛绒/棉花/蜡笔/柔光笔触、图形库、弹性手抖单线重画手写字）
 - `scripts/segment.py` & `scripts/u2netp.onnx` – 轻量主体抠图（Apache-2.0，支持 `onnxruntime` → `cv2.dnn` → `GrabCut` 自动降级）
 - `scripts/face_detection_yunet_2023mar.onnx` – OpenCV YuNet 人脸检测（MIT / Apache-2.0）

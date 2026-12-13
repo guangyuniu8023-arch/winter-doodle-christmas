@@ -1110,27 +1110,27 @@ def score_look(c: Ctx, rgb: np.ndarray, lk: str, jitter: float = 0.0) -> float:
 
     score = 5.0
     if lk == "human_tree":
-        score = (6.3 if (is_solo_upright and S[1] >= 0.16) else 2.2)
+        score = (6.3 if (has_face and is_solo_upright and S[1] >= 0.16) else 1.2)
     elif lk == "rings":
-        score = (6.3 if (is_solo_upright or (S[3] > 0.78 and sw < 0.58 and S[1] > 0.18)) else 3.2)
+        score = (6.3 if (has_face and (is_solo_upright or (S[3] > 0.78 and sw < 0.58 and S[1] > 0.18))) else 1.2)
     elif lk == "santa_cozy":
-        score = 6.2 if has_face else 3.5
-        if is_closeup:
+        score = 6.2 if has_face else 1.0
+        if has_face and is_closeup:
             score += 0.4
     elif lk == "garland":
-        score = 6.2 if S[1] >= 0.14 else 4.8
+        score = 6.2 if (S[1] >= 0.14 or not has_face) else 4.8
         if sky > 0.45:
             score += 0.3
     elif lk == "ornament_drop":
-        score = 6.1 if S[1] >= 0.15 else 4.6
+        score = 6.1 if (S[1] >= 0.15 or not has_face) else 4.6
         if mean_lum < 0.55:
             score += 0.3
     elif lk == "ribbon_bow":
-        score = 6.2 if (is_closeup or not is_wide) else 5.5
+        score = 6.2 if (is_closeup or not is_wide or not has_face) else 5.5
     elif lk == "candy_frame":
-        score = 6.1 if (sw < 0.72 and sh < 0.88) else 5.4
+        score = 6.1 if (not has_face or (sw < 0.72 and sh < 0.88)) else 5.4
     elif lk == "polaroid_doodle":
-        score = 6.0 if (is_solo_upright or is_wide or not has_face) else 5.5
+        score = 6.3 if not has_face else (6.0 if (is_solo_upright or is_wide) else 5.5)
     elif lk == "confetti":
         score = 6.2 if mean_lum >= 0.44 else 5.2
     elif lk == "snowfall":
@@ -1138,13 +1138,13 @@ def score_look(c: Ctx, rgb: np.ndarray, lk: str, jitter: float = 0.0) -> float:
     elif lk == "starry":
         score = 6.4 if (mean_lum < 0.48 or n >= 2) else 5.1
     elif lk == "notes":
-        score = 6.0 if (S[1] > 0.18 or not is_closeup) else 5.2
+        score = 6.0 if (has_face and S[1] > 0.22 and not is_closeup) else 2.2
     elif lk == "mitten":
-        score = 6.1 if (area < 0.32 and S[1] > 0.22) else 4.9
+        score = 6.2 if (is_wide and sky > 0.50 and area < 0.26) else 1.8
     elif lk == "poem":
-        score = 6.2 if (S[1] > 0.34 and sky > 0.52) else 4.8
+        score = 6.2 if (S[1] > 0.36 and sky > 0.55 and area < 0.28) else 1.8
     elif lk == "heart_badge":
-        score = 6.0 if (n >= 2 or is_closeup or not has_face) else 5.4
+        score = 6.2 if (n >= 2 or is_closeup or not has_face) else 5.4
     return score + jitter
 
 
