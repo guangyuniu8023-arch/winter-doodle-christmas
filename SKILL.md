@@ -9,12 +9,13 @@ description: >-
   genuine rich variety with ZERO boring repeats.
   Always inspects and triages EVERY input photo first into two tracks:
   (Track A — 100% Pure Python Deterministic Rendering, ZERO image-model calls) for natural
-  lifestyle/travel/street/winter/portrait/pet/object photos, prioritizing silhouette-hugging
-  coloured fluffy rings (`rings`) and fitted human Christmas tree (`human_tree`) for full-body or
-  legs-visible half-body solo photos, and rotating naturally across 13 other unified templates
-  (`heart_badge`, `ribbon_bow`, `ornament_drop`, `santa_cozy`, `garland`, `polaroid_doodle`,
-  `candy_frame`, `snowfall`, `starry`, `confetti`, `notes`, `mitten`, `poem`), each paired with
-  curated English & Chinese handwritten fonts (`--font`);
+  lifestyle/travel/street/winter/portrait/pet/object photos, using built-in `--batch` visual-family
+  planning so multi-photo batches ALWAYS have genuine rich variety with HARD anti-repeat caps
+  (`human_tree` AT MOST 1 per batch <= 7 photos, `rings` AT MOST 1 per batch <= 7 photos, zero
+  repeated looks or families across 15 unified templates: `human_tree`, `rings`, `heart_badge`,
+  `ribbon_bow`, `ornament_drop`, `santa_cozy`, `garland`, `polaroid_doodle`, `candy_frame`,
+  `snowfall`, `starry`, `confetti`, `notes`, `mitten`, `poem`), each paired with distinct English
+  handwritten phrases & curated fonts (`--font`);
   (Track B — Clean Photoshoot + Pure Python Doodles) for photos unsuitable for direct overlay
   (ID/passport photos, tight headshots/大头照, formal studio/office shots, or scenes that cannot
   naturally carry a winter Christmas vibe): Step B1 uses the image model ONLY to generate a clean,
@@ -30,9 +31,9 @@ license: "MIT"
 
 Turns uploaded photo(s) into cohesive, richly varied hand-doodled winter/Christmas works matching
 the exact brush language of [assets/style-refs/](assets/style-refs/) — using **deterministic Python
-doodle rendering (`scripts/make_doodle.py`)** across **14 unified templates** so results are 100%
+doodle rendering (`scripts/make_doodle.py`)** across **15 unified templates** so results are 100%
 stable, pixel-faithful to original faces, silhouette-fitted (no oversized detached rings), typo-free
-in both English and Chinese, and diverse across multi-photo sets.
+in both English and Chinese, and guaranteed diverse across multi-photo sets via `--batch`.
 
 ## Hard rules (read first — never violate)
 
@@ -69,15 +70,22 @@ in both English and Chinese, and diverse across multi-photo sets.
      (`--spec-out /tmp/wdc_specs/<name>.spec.json` or `--no-spec`) strictly in `/tmp/` and deliver
      ONLY the final `OUT.png` files!
 
-3. **PHOTO-FIRST TRIAGE & SOLO FULL-BODY / LEGS-VISIBLE PRIORITY (先看图分诊 + 全身/露腿单人照优先彩环 & 人形圣诞树):**
+3. **PHOTO-FIRST TRIAGE & HARD BATCH DIVERSITY CAPS (先看图分诊 + 硬性多图多样性上限，严禁人形圣诞树扎堆!):**
    - Visually inspect EVERY input photo FIRST and diagnose:
      **(1) Suitability (Track A vs. Track B)**,
      **(2) Subject count, bounding box, & framing**,
      **(3) Pose, action/hand anchor, lighting/warmth, props, and empty space**.
-   - **Full-body solo / legs-visible half-body solo priority:** Whenever an input photo is a
-     **full-body solo portrait** or a **half-body solo portrait where legs are visible** (upright
-     stance, thighs/knees or full legs visible), **PRIORITIZE `rings` (彩色毛绒圆环) and
-     `human_tree` (人形圣诞树)** first (unless the user explicitly requested another style).
+   - **HARD ANTI-MONOTONY CAP (绝对禁止 5 张图出 2~3 张人形圣诞树!):**
+     - In ANY multi-photo batch of `<= 7` photos, **`human_tree` may appear AT MOST ONCE (`<= 1`)**
+       and **`rings` may appear AT MOST ONCE (`<= 1`)** — EVEN IF all 5 photos are full-body solo
+       standing shots! Pick only the single best-framed full-body photo for `human_tree`, at most 1
+       other for `rings`, and spread ALL remaining photos across distinct visual families
+       (`santa_cozy`, `garland`, `ornament_drop`, `candy_frame`, `polaroid_doodle`, `ribbon_bow`,
+       `heart_badge`, `snowfall`, `confetti`, `starry`, `notes`, `mitten`, `poem`).
+     - For **2+ Track A photos**, **ALWAYS prefer `python3 <skill>/scripts/make_doodle.py --batch p1 p2 ... --out-dir OUT_DIR --no-spec`**
+       (or pass strictly unique `--look` values obeying the `human_tree <= 1` and `rings <= 1` cap).
+       `--batch` enforces `human_tree <= 1`, `rings <= 1`, zero repeated looks, distinct visual
+       families, and unique English captions mathematically in code!
    - **Fitted rings:** `make_doodle.py` measures the segmented silhouette contour at every ring height
      via `u2netp.onnx` so rings hug the real body snugly (~14–24% clearance) instead of floating way
      outside the body.
@@ -94,14 +102,15 @@ in both English and Chinese, and diverse across multi-photo sets.
      badge from `ref_2`, 3-line `&` stack from `ref_3`/`ref_6`, asterisk-bookended subtitle from
      `ref_4`, title+snowflake+yellow-ring micro-cluster from `ref_5`, pink `*`/`o`/`.` accents from
      `ref_7`, pen-curl script from `ref_8`).
-   - **Multi-photo batch variety (15 templates = zero repeats even on 9–15 photo batches!):**
+   - **Multi-photo batch variety (15 templates across 12 distinct visual families = zero repeats!):**
      - Inspect ALL `N` photos first and independently triage each into Track A or Track B.
-     - First assign **`rings`** and **`human_tree`** to the strongest eligible full-body /
-       legs-visible solo photos (and Track B solo photoshoots).
-     - Then assign every remaining photo a **DISTINCT, genuinely fitting template** from the 13
-       other templates below (everyday portraits/pets/still-life have 10 rich versatile looks:
-       `heart_badge`, `ribbon_bow`, `ornament_drop`, `santa_cozy`, `garland`, `polaroid_doodle`,
-       `candy_frame`, `snowfall`, `starry`, `confetti`).
+     - Assign **`human_tree` to AT MOST 1** photo and **`rings` to AT MOST 1** photo in any batch of
+       `<= 7` photos (never assign 2+ human trees!).
+     - Spread EVERY remaining photo across **DISTINCT visual families** from the other 13 templates
+       (`santa_cozy`, `garland`, `ornament_drop`, `candy_frame`, `polaroid_doodle`, `ribbon_bow`,
+       `heart_badge`, `snowfall`, `starry`, `confetti`, `notes`, `mitten`, `poem`) — even a 5-photo
+       batch of 5 full-body solo shots gets 5 dramatically different looks (e.g., `human_tree`,
+       `rings`, `garland`, `candy_frame`, `santa_cozy` or `polaroid_doodle`).
      - Still honor **quality over forced mismatch** (e.g., only use `mitten` / `poem` on wide
        scenic shots and `notes` on raised-hand / snow-toss shots).
      - **Every photo in a batch MUST have distinct, scene-matched short ENGLISH handwritten text.**
@@ -141,10 +150,11 @@ Check Track B triggers for each photo first (unless the user explicitly says "�
 1. **User named a specific style or reference** → use that exact template.
 2. **FULL-BODY SOLO or LEGS-VISIBLE HALF-BODY SOLO** *(upright solo subject with visible torso +
    thighs/knees/legs visible)*
-   → **HIGHEST PRIORITY: pick `rings` or `human_tree`!**
-   - Generous empty space above the head (`y0 >= 0.16`) for a glowing star topper & festive
-     Christmas-tree silhouette → **`human_tree`**.
-   - Tighter headroom (`y0 < 0.16`) OR classic effortless winter street-photo vibe → **`rings`**.
+   → Eligible for **`human_tree`** (AT MOST 1 per batch `<= 7`!) and **`rings`** (AT MOST 1 per
+   batch `<= 7`!). Once `human_tree` (1) and `rings` (1) are already used in a batch, rotate
+   additional full-body photos cleanly across **`garland`**, **`santa_cozy`**, **`polaroid_doodle`**,
+   **`candy_frame`**, **`ornament_drop`**, **`ribbon_bow`**, **`confetti`**, **`snowfall`**, **`notes`**
+   — NEVER output 2+ `human_tree` images in a 5-photo set!
 3. **Actively raising a hand, throwing snow, singing, or gesturing upward into open sky**
    → **`notes`** (pass `--anchor "x,y"` at the exact raised hand/mouth!).
 4. **Upright full-body / legs-visible couple, hugging pair, or sitting pet**
@@ -217,9 +227,9 @@ Check Track B triggers for each photo first (unless the user explicitly says "�
 1. Visually inspect ALL `N` uploaded photos and lock a **zero-repeat batch plan**:
    - `(a) Track`: **Track A** (Pure Python, 0 image-model calls) or **Track B** (Clean Photoshoot +
      Pure Python) + concise reason;
-   - `(b) Chosen 1 template` from the 14 templates (full-body/legs-visible solo → `rings` &
-     `human_tree` first; remaining photos → distinct, genuinely fitting templates with zero repeats
-     up to 14 photos!);
+   - `(b) Chosen 1 template` from the 15 templates (**HARD CAP: `human_tree <= 1` and `rings <= 1`
+     per batch of `<= 7` photos**; remaining photos → distinct visual families with zero repeats up
+     to 15 photos! For 2+ Track A photos, simply run `--batch` so code guarantees this automatically);
    - `(c) Scene-matched short ENGLISH handwritten text` (distinct per photo — ALWAYS default to short
      aesthetic English phrases like `Have fun, be silly\n&\nkeep warm`, `Merry\nChristmas`,
      `first snow`, `sweet\ndecember`, `warm winter nights`, `WINTER DIARY`, `stay cozy`,
@@ -249,28 +259,27 @@ Only for photos triaged to **Track B**:
 
 ### Phase 2: Deterministic Pure-Python Doodle Rendering (ALL `N` photos — Track A + Track B Step B2!)
 
-1. **Get exact subject boxes (`--subjects`) & optional hand anchor (`--anchor`) in ONE batched command:**
+1. **Multi-photo Track A fast path (RECOMMENDED for 2+ Track A photos — 100% code-enforced zero-repeat diversity!):**
    ```bash
-   python3 <skill>/scripts/make_doodle.py BASE_IMAGE --grid /tmp/wdc_grid_<name>.jpg
+   python3 <skill>/scripts/make_doodle.py --batch PHOTO1 PHOTO2 PHOTO3 PHOTO4 PHOTO5 \
+       --out-dir OUT_DIR --no-spec
    ```
-   Open all `/tmp/wdc_grid_*.jpg` in parallel and read the normalised `[x0,y0,x1,y1]` box of each
-   person/pet/object (head top to feet/bottom of frame), plus `--anchor "x,y"` for `notes`.
-   *(Tip for pets using `rings` / `human_tree` / `santa_cozy` / `snow_globe`: pass `"faces": [[fx0,fy0,fx1,fy1]]`
-   in a tiny input spec JSON so YuNet's human-only face detector still knows the pet's face box!)*
-2. **Render ALL `N` final `OUT.png` files in ONE batched shell command (seconds total!):**
-   ```bash
-   python3 <skill>/scripts/make_doodle.py BASE_IMAGE -o OUT.png \
-       --look <TEMPLATE> \
-       --subjects "x0,y0,x1,y1" \
-       --text "Have fun, be silly\n&\nkeep warm" \
-       --grade <auto|none|soft|film|dreamy|icy> \
-       --seed <DISTINCT_INT> \
-       --spec-out /tmp/wdc_specs/<name>.spec.json
-   ```
-   - Optional flags (ONLY when explicitly requested): `--font <kid|tall|coming|school|round|indie|caps|script|cn|cn_round>` to customize typography; `--anchor "x,y"` for `notes`; `--extras` (max
-     1–2 from `gift,candy_cane,snowman`); `--hats` (never with `mitten`, `human_tree`, `santa_cozy`).
-   - Always route `--spec-out` into `/tmp/wdc_specs/` (or pass `--no-spec`) so ONLY `OUT.png` is
-     written to the deliverable folder!
+   - Automatically detects faces/subjects, runs `u2netp.onnx` only where needed, enforces **zero repeated looks**, **zero repeated visual families**, **`human_tree <= 1`**, **`rings <= 1`**, and **unique English handwritten phrases** across the entire batch in one command!
+   - *(Optional: pass `--exclude look1,look2` if some templates were already used on Track B photos in the same batch.)*
+2. **Single-photo or custom-box precision path** (when you need custom `--subjects` for pets/objects or `--anchor` for `notes`):
+   - Optionally inspect `/tmp/wdc_grid_<name>.jpg` via `--grid` to read exact normalized `[x0,y0,x1,y1]` boxes (for pets, pass `"faces": [[fx0,fy0,fx1,fy1]]` in a spec JSON so YuNet's human-only detector still knows the pet's face box).
+   - Render in one command:
+     ```bash
+     python3 <skill>/scripts/make_doodle.py BASE_IMAGE -o OUT.png \
+         --look <TEMPLATE> \
+         --subjects "x0,y0,x1,y1" \
+         --text "Have fun, be silly\n&\nkeep warm" \
+         --grade <auto|none|soft|film|dreamy|icy> \
+         --seed <DISTINCT_INT> \
+         --spec-out /tmp/wdc_specs/<name>.spec.json
+     ```
+   - Optional flags (ONLY when explicitly requested): `--font <kid|tall|coming|school|round|indie|caps|script|cn|cn_round>` to customize typography; `--anchor "x,y"` for `notes`; `--extras` (max 1–2 from `gift,candy_cane,snowman`); `--hats` (never with `mitten`, `human_tree`, `santa_cozy`).
+   - Always route `--spec-out` into `/tmp/wdc_specs/` (or pass `--no-spec`) so ONLY `OUT.png` is written to the deliverable folder!
 
 ---
 

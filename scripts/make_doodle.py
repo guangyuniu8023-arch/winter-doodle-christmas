@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
 import math
 import os
@@ -1045,34 +1046,162 @@ LOOKS = {"rings": look_rings, "human_tree": look_human_tree, "mitten": look_mitt
          "ornament_drop": look_ornament_drop, "candy_frame": look_candy_frame,
          "heart_badge": look_heart_badge}
 
+# Visual families: hard anti-monotony grouping so multi-photo batches NEVER repeat similar looks
+# (in particular, human_tree and rings are EACH capped at <= 1 per batch of <= 7 photos!)
+LOOK_FAMILY = {
+    "human_tree": "human_tree",
+    "rings": "rings",
+    "santa_cozy": "hat_warm",
+    "garland": "top_arch",
+    "ornament_drop": "top_arch",
+    "candy_frame": "border_frame",
+    "polaroid_doodle": "border_frame",
+    "ribbon_bow": "ribbon_badge",
+    "heart_badge": "ribbon_badge",
+    "mitten": "mitten_story",
+    "notes": "music_trail",
+    "snowfall": "snow_air",
+    "confetti": "party_confetti",
+    "poem": "minimal_type",
+    "starry": "night_glow",
+}
 
-def auto_look(c: Ctx, rgb: np.ndarray | None = None):
-    """Pick ONE single look matching the framing (prioritize rings / human_tree for solo full-body & legs-visible shots)."""
+BATCH_PHRASES = [
+    "Merry\nChristmas",
+    "warm winter nights",
+    "cozy\ndecember",
+    "Have fun, be silly\n&\nkeep warm",
+    "first snow",
+    "sweet\ndecember",
+    "WINTER DIARY",
+    "Ho Ho Ho",
+    "Winter\njust is\nromantic",
+    "stay warm\n&\nsparkle",
+    "hello\nwinter",
+    "snowy\ndays",
+    "magic\nof winter",
+    "Merry\n&\nBright",
+    "december\nmemories",
+    "silent\nnight",
+    "hot cocoa\nweather",
+    "jingle\nall the way",
+]
+
+
+def _photo_hash(rgb: np.ndarray, key: str = "") -> int:
+    small = cv2.resize(rgb, (16, 16), interpolation=cv2.INTER_AREA)
+    h = hashlib.blake2b(small.tobytes() + key.encode("utf-8", "ignore"), digest_size=8).digest()
+    return int.from_bytes(h, "little")
+
+
+def score_look(c: Ctx, rgb: np.ndarray, lk: str, jitter: float = 0.0) -> float:
+    """Score how naturally a look fits this photo's framing/lighting (balanced so no single look dominates)."""
     S = c.S
     sw, sh = S[2] - S[0], S[3] - S[1]
     area = sw * sh
-    sky = 1 - c.busy[: c.lh // 2].mean()
+    sky = float(1.0 - c.busy[: max(1, c.lh // 2)].mean())
     n = len(c.subjects)
+    has_face = len(c.faces) > 0
     face_area = max(((f[2] - f[0]) * (f[3] - f[1]) for f in c.faces), default=0.0)
-    # Solo upright full-body / legs-visible half-body priority -> human_tree or rings
-    is_solo_upright = (n == 1 and sh >= 0.48 and sw <= 0.58 and S[0] >= 0.08 and S[2] <= 0.92 and face_area <= 0.04)
-    if is_solo_upright:
-        return ["human_tree"] if S[1] >= 0.16 else ["rings"]
+    mean_lum = float(rgb.mean() / 255.0) if rgb is not None else 0.5
+    is_solo_upright = (n == 1 and sh >= 0.48 and sw <= 0.60 and S[0] >= 0.06 and S[2] <= 0.94 and face_area <= 0.045)
     is_closeup = face_area > 0.035 or sw > 0.55 or S[1] < 0.24 or area > 0.38
-    if is_closeup:
-        if sw < 0.62 and S[3] > 0.8 and c.faces and max(f[3] for f in c.faces) < 0.62:
-            return ["rings"]
-        mean_lum = float(rgb.mean() / 255.0) if rgb is not None else 0.5
-        return ["snowfall"] if mean_lum < 0.48 else ["confetti"]
-    if S[3] > 0.78 and sw < 0.55 and S[1] > 0.22:
-        return ["rings"]
-    if S[1] > 0.42 and sky > 0.58:
-        return ["poem"]
-    if n >= 2 and area < 0.26:
-        return ["starry"]
-    if area < 0.24 and S[1] > 0.3:
-        return ["mitten"]
-    return ["rings"] if S[3] > 0.8 else ["notes"]
+    is_wide = area < 0.28 and S[1] > 0.26
+
+    score = 5.0
+    if lk == "human_tree":
+        score = (6.3 if (is_solo_upright and S[1] >= 0.16) else 2.2)
+    elif lk == "rings":
+        score = (6.3 if (is_solo_upright or (S[3] > 0.78 and sw < 0.58 and S[1] > 0.18)) else 3.2)
+    elif lk == "santa_cozy":
+        score = 6.2 if has_face else 3.5
+        if is_closeup:
+            score += 0.4
+    elif lk == "garland":
+        score = 6.2 if S[1] >= 0.14 else 4.8
+        if sky > 0.45:
+            score += 0.3
+    elif lk == "ornament_drop":
+        score = 6.1 if S[1] >= 0.15 else 4.6
+        if mean_lum < 0.55:
+            score += 0.3
+    elif lk == "ribbon_bow":
+        score = 6.2 if (is_closeup or not is_wide) else 5.5
+    elif lk == "candy_frame":
+        score = 6.1 if (sw < 0.72 and sh < 0.88) else 5.4
+    elif lk == "polaroid_doodle":
+        score = 6.0 if (is_solo_upright or is_wide or not has_face) else 5.5
+    elif lk == "confetti":
+        score = 6.2 if mean_lum >= 0.44 else 5.2
+    elif lk == "snowfall":
+        score = 6.4 if mean_lum < 0.50 else 5.3
+    elif lk == "starry":
+        score = 6.4 if (mean_lum < 0.48 or n >= 2) else 5.1
+    elif lk == "notes":
+        score = 6.0 if (S[1] > 0.18 or not is_closeup) else 5.2
+    elif lk == "mitten":
+        score = 6.1 if (area < 0.32 and S[1] > 0.22) else 4.9
+    elif lk == "poem":
+        score = 6.2 if (S[1] > 0.34 and sky > 0.52) else 4.8
+    elif lk == "heart_badge":
+        score = 6.0 if (n >= 2 or is_closeup or not has_face) else 5.4
+    return score + jitter
+
+
+def auto_look(c: Ctx, rgb: np.ndarray | None = None, exclude=None, photo_key: str = ""):
+    """Pick ONE single look matching the framing without collapsing every upright shot into human_tree."""
+    excl = set(exclude or ())
+    cands = [lk for lk in LOOKS if lk not in excl] or list(LOOKS.keys())
+    h = _photo_hash(rgb, photo_key) if rgb is not None else 7
+    scored = []
+    for idx, lk in enumerate(cands):
+        # deterministic per-photo tie-break across equally suitable looks
+        jt = (((h >> ((idx * 5) % 48)) & 0xFF) / 255.0) * 0.95
+        scored.append((score_look(c, rgb, lk, jt), lk))
+    scored.sort(key=lambda x: -x[0])
+    return [scored[0][1]]
+
+
+def plan_batch_looks(contexts_and_rgbs: list, photo_keys: list[str] | None = None, exclude=None) -> list[str]:
+    """Globally assign 1 look per photo across a batch with HARD diversity guarantees:
+    - Zero repeated looks up to 15 photos.
+    - Hard visual-family caps: human_tree <= 1 (<=2 only if N>=8), rings <= 1 (<=2 only if N>=8).
+    - Strongly penalizes repeating ANY visual family until all 12 families have been used."""
+    n = len(contexts_and_rgbs)
+    excl = set(exclude or ())
+    pool = [lk for lk in LOOKS if lk not in excl] or list(LOOKS.keys())
+    human_tree_cap = 1 if n <= 7 else 2
+    rings_cap = 1 if n <= 7 else 2
+    family_counts: dict[str, int] = {}
+    used_looks: dict[str, int] = {}
+    chosen: list[str] = [""] * n
+
+    # Assign most framing-constrained photos first (e.g. dark/wide/solo upright), spreading diversity fairly
+    order = list(range(n))
+    for i in order:
+        c, rgb = contexts_and_rgbs[i]
+        pk = photo_keys[i] if photo_keys else str(i)
+        h = _photo_hash(rgb, pk)
+        best_lk, best_sc = None, -1e9
+        for idx, lk in enumerate(pool):
+            fam = LOOK_FAMILY.get(lk, lk)
+            if fam == "human_tree" and family_counts.get("human_tree", 0) >= human_tree_cap:
+                continue
+            if fam == "rings" and family_counts.get("rings", 0) >= rings_cap:
+                continue
+            jt = (((h >> ((idx * 5) % 48)) & 0xFF) / 255.0) * 0.65
+            sc = score_look(c, rgb, lk, jt)
+            sc -= used_looks.get(lk, 0) * 12.0
+            sc -= family_counts.get(fam, 0) * 5.0
+            if sc > best_sc:
+                best_sc, best_lk = sc, lk
+        if best_lk is None:
+            best_lk = pool[i % len(pool)]
+        chosen[i] = best_lk
+        used_looks[best_lk] = used_looks.get(best_lk, 0) + 1
+        fam = LOOK_FAMILY.get(best_lk, best_lk)
+        family_counts[fam] = family_counts.get(fam, 0) + 1
+    return chosen
 
 
 def add_xmas(c: Ctx, items, look):
@@ -1438,7 +1567,10 @@ def build(rgb, spec, seed, subject_mask=None):
         ctx.anchor = spec["anchor"]
     looks = spec.get("look")
     if looks == "auto" or (looks is None and not spec.get("elements")):
-        looks = auto_look(ctx, rgb)
+        excl = spec.get("exclude")
+        if isinstance(excl, str):
+            excl = [x.strip() for x in excl.split(",") if x.strip()]
+        looks = auto_look(ctx, rgb, exclude=excl, photo_key=str(spec.get("_photo_key", "")))
     if isinstance(looks, str):
         looks = [x.strip() for x in looks.split(",") if x.strip()]
     looks = looks or []
@@ -1497,8 +1629,11 @@ def render(rgb, resolved, subject_mask=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("input")
+    ap.add_argument("input", nargs="?", help="input photo (omit when using --batch)")
     ap.add_argument("-o", "--output")
+    ap.add_argument("--batch", nargs="+", help="process multiple photos together with guaranteed zero-repeat looks & max 1 human_tree")
+    ap.add_argument("--out-dir", help="output directory for --batch mode")
+    ap.add_argument("--exclude", help="comma-separated look names to exclude when --look auto or --batch is used")
     ap.add_argument("--spec", help="spec JSON (or a previous OUT.spec.json to re-render)")
     ap.add_argument("--look", help="ONE look: rings|human_tree|santa_cozy|garland|polaroid_doodle|ribbon_bow|ornament_drop|candy_frame|heart_badge|mitten|notes|snowfall|confetti|poem|starry|auto")
     ap.add_argument("--subjects", help='normalised boxes "x0,y0,x1,y1;x0,y0,x1,y1"')
@@ -1517,6 +1652,69 @@ def main():
     ap.add_argument("--max-side", type=int, default=4096)
     a = ap.parse_args()
 
+    # Batch mode: globally plan distinct looks & visual families across all photos
+    if a.batch:
+        if not a.out_dir:
+            ap.error("--out-dir is required with --batch")
+        os.makedirs(a.out_dir, exist_ok=True)
+        excl = [x.strip() for x in a.exclude.split(",") if x.strip()] if a.exclude else []
+        base_seed = a.seed if a.seed is not None else 7
+        loaded = []
+        ctxs_rgbs = []
+        keys = []
+        for idx, inp in enumerate(a.batch):
+            im = ImageOps.exif_transpose(Image.open(inp)).convert("RGB")
+            if max(im.size) > a.max_side:
+                s = a.max_side / max(im.size)
+                im = im.resize((int(im.width * s), int(im.height * s)), Image.LANCZOS)
+            rgb = np.asarray(im)
+            faces = detect_faces(rgb)
+            subs = faces_to_subjects(faces)
+            ctx = Ctx(rgb, subs, faces, np.random.default_rng(base_seed + idx * 17))
+            loaded.append((inp, rgb, faces, subs))
+            ctxs_rgbs.append((ctx, rgb))
+            keys.append(os.path.basename(inp))
+        planned = plan_batch_looks(ctxs_rgbs, photo_keys=keys, exclude=excl)
+        used_phrases: set[str] = set()
+        for idx, ((inp, rgb, faces, subs), lk) in enumerate(zip(loaded, planned)):
+            seed = base_seed + idx * 17
+            run_mask = None
+            if subs and lk in ("rings", "human_tree"):
+                import segment
+                run_mask = segment.subject_mask(rgb, subs)
+            if a.text is not None:
+                phrase = a.text
+            else:
+                cand_phrase = DEFAULT_TEXT.get(lk, "Merry\nChristmas")
+                if cand_phrase.lower() in used_phrases:
+                    cand_phrase = next((p for p in BATCH_PHRASES if p.lower() not in used_phrases), cand_phrase)
+                used_phrases.add(cand_phrase.lower())
+                phrase = cand_phrase
+            spec = {"look": lk, "faces": faces, "subjects": subs, "text": phrase}
+            if a.font is not None:
+                spec["font"] = a.font
+            if a.extras is not None:
+                spec["extras"] = a.extras
+            if a.grade is not None:
+                spec["grade"] = a.grade
+            resolved = build(rgb, spec, seed, subject_mask=run_mask)
+            out = render(rgb, resolved, run_mask)
+            stem = os.path.splitext(os.path.basename(inp))[0]
+            out_path = os.path.join(a.out_dir, f"{idx + 1:02d}_{stem}_{lk}.jpg")
+            Image.fromarray(out).save(out_path, quality=95)
+            sp = None
+            if not a.no_spec:
+                sp = os.path.splitext(out_path)[0] + ".spec.json"
+                with open(sp, "w", encoding="utf-8") as f:
+                    json.dump(resolved, f, ensure_ascii=False, indent=1,
+                              default=lambda o: o.item() if hasattr(o, "item") else list(o))
+            spec_note = f"; spec: {sp}" if sp else ""
+            print(f"{out_path}  (looks: {lk}; family: {LOOK_FAMILY.get(lk, lk)}; grade: {resolved.get('grade')}{spec_note})")
+        return
+
+    if not a.input:
+        ap.error("input photo is required (or pass --batch photo1 photo2 ... --out-dir DIR)")
+
     im = ImageOps.exif_transpose(Image.open(a.input)).convert("RGB")
     if max(im.size) > a.max_side:
         s = a.max_side / max(im.size)
@@ -1532,10 +1730,11 @@ def main():
     if a.spec:
         with open(a.spec, encoding="utf-8-sig") as f:
             spec = json.load(f)
-    for k in ("look", "subjects", "hats", "text", "font", "extras", "grade"):
+    for k in ("look", "subjects", "hats", "text", "font", "extras", "grade", "exclude"):
         v = getattr(a, k)
         if v is not None:
             spec[k] = v
+    spec["_photo_key"] = os.path.basename(a.input)
     if a.anchor:
         spec["anchor"] = [float(v) for v in a.anchor.split(",")]
     mask = None

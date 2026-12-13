@@ -93,6 +93,31 @@ def main():
             if r2.returncode:
                 ok = False
                 print(f"[FAIL] {name} re-render: {r2.stderr.strip().splitlines()[-1]}")
+    # test 5-photo --batch diversity (0 repeats, human_tree <= 1, rings <= 1, 5 distinct families)
+    batch_photos = []
+    for idx in range(5):
+        bp = os.path.join(out, f"batch_src_{idx}.jpg")
+        synthetic(bp)
+        batch_photos.append(bp)
+    batch_dir = os.path.join(out, "batch_out")
+    rb = subprocess.run([sys.executable, os.path.join(HERE, "make_doodle.py"),
+                         "--batch", *batch_photos, "--out-dir", batch_dir, "--no-spec"],
+                        capture_output=True, text=True)
+    batch_looks = []
+    batch_fams = []
+    for line in rb.stdout.splitlines():
+        if "(looks: " in line:
+            lk = line.split("(looks: ")[1].split(";")[0].strip()
+            batch_looks.append(lk)
+        if "family: " in line:
+            fm = line.split("family: ")[1].split(";")[0].strip()
+            batch_fams.append(fm)
+    good_b = (rb.returncode == 0 and len(batch_looks) == 5 and len(set(batch_looks)) == 5
+              and len(set(batch_fams)) == 5 and batch_looks.count("human_tree") <= 1
+              and batch_looks.count("rings") <= 1)
+    ok &= good_b
+    print(f"[{'ok' if good_b else 'FAIL'}] batch(5)  looks={batch_looks} fams={batch_fams}")
+
     # mode B: simulate an image-model edit (doodles + small shift + colour drift + rescale + jpeg)
     rings = os.path.join(out, "rings.png")
     if os.path.exists(rings):
